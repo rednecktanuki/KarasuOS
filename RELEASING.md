@@ -10,14 +10,14 @@
    Look at `report/licenses.txt` for anything new. Note both in `release/signoff/`.
 5. **Sign.** `release/sign.sh KarasuOS-....iso`. The private key never leaves your computer.
 6. **Check.** `release/publish-check.sh KarasuOS-....iso --write` must end with "Ready to publish."
-7. **Upload** to SourceForge: the image, `.sha256`, `.sha256.asc`, public key, `packages.tsv`,
-   `sbom.spdx.json` and the sources. The web form takes files up to about 476 MB; use SFTP or rsync for the image.
+7. **Upload** to a new GitHub release: the image, `.sha256`, `.sha256.asc`, public key, `packages.tsv`,
+   `sbom.spdx.json` and the sources. Each file must be smaller than 2 GiB.
 8. **Publish.** Fill in the date and addresses in `site/releases.json`, set `"published": true`, run
    `python3 site/build.py`, commit and push. The website updates in a few minutes.
 9. **Verify.** Download the image from the public address without signing in, compare its checksum, and start it.
 
 **Undo a website change:** `git revert` the commit and push.
-**Withdraw a release:** set `"published": false`, build the site and push first, then remove the file from SourceForge.
+**Withdraw a release:** set `"published": false`, build the site and push first, then remove the file from the GitHub release.
 Older releases stay in `releases.json`, and the Download page lists them.
 
 ## Adding things

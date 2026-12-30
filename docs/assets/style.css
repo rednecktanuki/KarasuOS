@@ -36,7 +36,7 @@ pre{background:#0c1640;color:#e6efff;padding:1rem 1.1rem;border-radius:8px;overf
 .hero .say{align-self:center;padding:2.5rem 0 5.5rem;color:#fff}
 .hero h1{color:#fff;font-size:clamp(1.95rem,.75rem + 3.55vw,3.95rem);line-height:1.08;margin-bottom:1rem;text-shadow:0 2px 14px rgba(0,14,80,.6)}.hero h1 span{display:block}@media(min-width:60.01rem){.hero h1{white-space:nowrap}}
 .hero p{font-size:clamp(1.06rem,.95rem + .45vw,1.32rem);line-height:1.5;max-width:35rem;text-shadow:0 1px 6px rgba(0,14,80,.75);margin-bottom:.8rem}
-.hero .her{align-self:end;justify-self:end;width:min(100%,33rem);margin-bottom:-2px;filter:drop-shadow(0 6px 22px rgba(0,20,100,.4))}
+.hero .her{align-self:end;justify-self:end;width:min(100%,33rem);margin-bottom:-2px}
 .jelly{display:inline-flex;align-items:center;gap:.8rem;color:#fff;font-weight:900;font-size:clamp(1.2rem,1rem + .9vw,1.7rem);line-height:1.1;text-decoration:none;padding:1.05rem 2.1rem 1.1rem 1.6rem;border-radius:3rem;border:3px solid #f1ffe6;
 background:radial-gradient(120% 60% at 50% 108%,#9be84b,transparent 70%),linear-gradient(180deg,#3f8f16,#2c7d08 48%,#1f6b02 50%,#2f8a06);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 1.1rem 1rem -0.7rem rgba(255,255,255,.5),0 5px 18px rgba(0,30,20,.45);text-shadow:0 1px 3px rgba(0,40,0,.8)}
 .jelly:hover{color:#fff;filter:brightness(1.12)}.jelly:active{transform:translateY(2px)}.jelly svg{flex:none}
@@ -83,7 +83,7 @@ footer{background:linear-gradient(180deg,#0a2e8f,#041552);color:#dbe9ff;padding:
 footer h2{color:#fff;font-size:1.05rem;margin:0 0 .4rem}footer ul{list-style:none;padding:0;margin:0}footer a{color:#cfe3ff;display:inline-block;padding:.18rem 0}footer a:hover{color:#fff}footer p{max-width:52rem;font-size:.95rem;margin:0}
 /* the companion */
 .kc{position:fixed;right:1rem;bottom:.6rem;z-index:30;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}.kc[hidden]{display:none}.kc>*{pointer-events:auto}
-.kc-her{border:0;background:none;padding:0;cursor:pointer;width:7.5rem;filter:drop-shadow(0 3px 6px rgba(0,20,90,.4))}.kc-her img{width:100%}
+.kc-her{border:0;background:none;padding:0;cursor:pointer;width:7.5rem}.kc-her img{width:100%}
 .kc-hop{animation:hop .5s ease-out}@keyframes hop{0%{transform:none}30%{transform:translateY(-14px) scale(.98,1.03)}62%{transform:none}78%{transform:translateY(-5px)}100%{transform:none}}
 .kc-say{background:rgba(9,22,72,.95);color:#f0f5ff;border:1px solid #86aef0;border-radius:12px;padding:.8rem .9rem .7rem;width:min(18.5rem,calc(100vw - 2rem));margin-bottom:.5rem;box-shadow:0 10px 30px rgba(0,14,80,.5);font-size:1rem;line-height:1.45}
 .kc-say p{margin:0 1.6rem .6rem 0}.kc-say button{font:inherit;font-size:.93rem;font-weight:700;color:#fff;background:linear-gradient(180deg,#3b5fc4,#24439c);border:1px solid #86aef0;border-radius:6px;padding:.32rem .6rem;margin:0 .3rem .3rem 0;cursor:pointer;min-height:2rem}.kc-say button:hover{background:#5b49bd}

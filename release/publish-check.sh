@@ -10,6 +10,7 @@ ok() { echo "ok    $1"; }; no() { echo "TODO  $1"; bad=1; }
 sum=$(sha256sum "$iso" | cut -d' ' -f1); size=$(stat -c %s "$iso")
 (cd "$dir" && sha256sum -c "$name.sha256" >/dev/null 2>&1) && ok "checksum file matches" || no "no matching $name.sha256"
 if [ -s "$dir/$name.sha256.asc" ] && gpg --verify "$dir/$name.sha256.asc" "$dir/$name.sha256" 2>/dev/null; then ok "signature is good"; else no "not signed: run release/sign.sh"; fi
+[ "$size" -lt 2147483648 ] && ok "small enough for a GitHub release" || no "2 GiB or more: too big for one file in a GitHub release"
 grep -qs '^All checks passed' "$here/report/audit.txt" && ok "private data check passed" || no "report/audit.txt is missing or has failures"
 [ -s "$here/report/sbom.spdx.json" ] && [ -s "$here/report/packages.tsv" ] && ok "package list and SBOM exist" || no "report/ has no package list"
 [ -s "$here/report/release-build" ] && ok "built with --release" || no "not a public build: use ./build.sh --release"
