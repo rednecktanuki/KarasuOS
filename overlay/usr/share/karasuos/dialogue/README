@@ -1,0 +1,8 @@
+Karasu's lines. One per line, under a [category].
+Put {tags} at the end if you like:
+  {e=giggling}  which face she makes
+  {w=0.2}       how likely it is, compared with 1 for a normal line
+  {rare}        a line people discover over time
+  {casual}      left out when casual chat is off
+Your own lines: put a .txt file in ~/.config/karasu/dialogue/
+{name}, {battery} and similar words in a line are filled in from real readings.

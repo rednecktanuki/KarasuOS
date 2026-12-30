@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Development - KarasuOS</title>
+<meta name="description" content="KarasuOS development news, what is finished and what is planned, and how to build the image from source on Void Linux.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self' 'sha256-TWUZyWEB5ggNS3bReMYLMFhn4dU2E6A+TBj3u2pDtA0='; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="canonical" href="https://rednecktanuki.github.io/KarasuOS/development/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="KarasuOS"><meta property="og:title" content="Development - KarasuOS">
+<meta property="og:description" content="KarasuOS development news, what is finished and what is planned, and how to build the image from source on Void Linux."><meta property="og:url" content="https://rednecktanuki.github.io/KarasuOS/development/"><meta property="og:image" content="https://rednecktanuki.github.io/KarasuOS/assets/img/social.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Karasu-chan in front of a blue sea, with the words KarasuOS, make computing personal again">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#06206e">
+<link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml"><link rel="icon" href="../assets/img/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="../assets/img/icon-180.png">
+<link rel="preload" href="../assets/fonts/nunito-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/style.css?v=336e779b">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Development - KarasuOS", "url": "https://rednecktanuki.github.io/KarasuOS/development/", "description": "KarasuOS development news, what is finished and what is planned, and how to build the image from source on Void Linux.", "isPartOf": {"@type": "WebSite", "name": "KarasuOS", "url": "https://rednecktanuki.github.io/KarasuOS/"}}</script>
+<script src="../assets/karasu.js?v=336e779b" defer></script>
+</head>
+<body class="inner" data-root="../" data-page="development">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar"><div class="wrap">
+<a class="brand" href="../"><img src="../assets/img/logo.svg" alt="" width="44" height="44">KarasuOS</a>
+<nav aria-label="Main" class="wide"><ul><li><a href="../">Home</a></li><li><a href="../download/">Download</a></li><li><a href="../discover/">Discover</a></li><li><a href="../documentation/">Documentation</a></li><li><a href="../community/">Community</a></li><li><a href="../about/">About</a></li></ul></nav>
+<details class="menu"><summary>Menu</summary><nav aria-label="Main, small screen"><ul><li><a href="../">Home</a></li><li><a href="../download/">Download</a></li><li><a href="../discover/">Discover</a></li><li><a href="../documentation/">Documentation</a></li><li><a href="../community/">Community</a></li><li><a href="../about/">About</a></li></ul></nav></details>
+</div></header>
+<main id="main">
+<div class="band"><div class="wrap"><h1>Development</h1><p>What changed, what's next, and how to build it yourself.</p></div></div><div class="sheet"><div class="wrap">
+<div class="two"><div><h2>Working now</h2><ul><li>Boot menu, loading, login and lock screens</li><li>Desktop, status panel, sounds and settings</li><li>Karasu, offline, with optional AI on your own computer</li><li>Firewall, AppArmor and update tool</li><li>Automatic checks that keep private data out of an image</li></ul></div>
+<div><h2>Before the first public alpha</h2><ul><li>Build the 0.4.0 image and start it</li><li>Install it to an empty disk from start to finish</li><li>Try it on real laptops</li><li>Collect the source code of every package that needs it</li><li>Settle the open <a href="../legal/#open">license questions</a></li><li>Sign the release</li></ul></div></div>
+<h2>News</h2>
+<article id="rename"><h3>RavenOS is now KarasuOS</h3><p><time datetime="2026-12-30">30 December 2026</time></p><p>The project started as RavenOS. Karasu had already taken over the desktop, so the name followed. Along the way the installer got better: it asks for your own account, refuses the public live password, removes the live user, and lets every computer make its own ID. The old wallpaper is replaced, and the logo is now two panes of glass.</p></article>
+<article id="desktop"><h3>The desktop she lives in</h3><p><time datetime="2026-12-29">29 December 2026</time></p><p>Karasu got twelve expressions, a speech bubble and a proper conversation window. She understands plain questions without any AI. There's a status panel in three sizes, fourteen sounds, a settings window, and a new start-up sequence.</p></article>
+<h2>Build it yourself</h2><p>You need Void Linux (glibc, 64-bit) and about 12 GB of free space. A virtual machine is fine. Building only creates files. It doesn't touch your disks.</p>
+<pre tabindex="0"><code>git clone https://github.com/rednecktanuki/KarasuOS
+cd KarasuOS
+sudo ./build.sh --check
+sudo ./build.sh --release</code></pre>
+<p>The first command with <code>--check</code> only confirms that every package exists.</p>
+<h2>After the alpha</h2><ul><li>Themes to switch between, and window glass</li><li>Encrypted disks and restore points</li><li>Welcome tour, gadgets and wallpapers that follow the time of day</li></ul>
+<p>Want to help? See <a href="../community/">Community</a>.</p>
+</div></div>
+
+</main>
+<footer><div class="wrap"><div class="cols"><div><h2>Get it</h2><ul><li><a href="../download/">Download</a></li><li><a href="../installation/">Installation</a></li><li><a href="../documentation/">Documentation</a></li><li><a href="../security/">Security</a></li></ul></div><div><h2>Look around</h2><ul><li><a href="../discover/">Discover</a></li><li><a href="../screenshots/">Screenshots</a></li><li><a href="../preview/">Desktop preview</a></li><li><a href="../karasu/">Meet Karasu</a></li></ul></div><div><h2>The project</h2><ul><li><a href="../development/" aria-current=page>Development</a></li><li><a href="../community/">Community</a></li><li><a href="../about/">About</a></li></ul></div><div><h2>Small print</h2><ul><li><a href="../legal/">Legal</a></li><li><a href="../privacy/">Privacy</a></li><li><a href="../legal/#attribution">Attribution</a></li></ul></div></div>
+<p>KarasuOS is an independent project by The Karasu Project. It is built from Void Linux packages and is not part of, or endorsed by, the Void Linux project. Linux&reg; is a registered trademark of Linus Torvalds.</p></div></footer>
+</body>
+</html>

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Karasu
+Comment=Talk to her
+Exec=karasu-desktop
+Icon=/usr/share/karasuos/icons/karasu.png
+Categories=Utility;
+Keywords=help;ai;assistant;karasu;

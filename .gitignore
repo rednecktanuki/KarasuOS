@@ -1,0 +1,12 @@
+# your own settings and anything built
+/private/
+/build.local
+/report/
+/release/out/
+*.iso
+*.iso.*
+*.tar.gz
+__pycache__/
+*.pem
+*.key
+*.asc.key

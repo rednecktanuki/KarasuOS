@@ -1,0 +1,490 @@
+#!/usr/bin/env python3
+"""Karasu, the KarasuOS helper.
+
+Her commands, notes, small talk and checkups work offline. If she is connected to an AI
+model on a computer in your home, she uses that for everything else. Karasu can
+only print text: nothing here runs commands.
+"""
+import configparser, datetime, difflib, io, ipaddress, json, os, random, re, socket, stat, sys, unicodedata
+import urllib.error, urllib.parse, urllib.request
+from pathlib import Path
+
+SHARE = Path(os.environ.get("KARASU_SHARE", "/usr/share/karasuos"))
+CONF = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "karasu"
+MEMORY = CONF / "memory.json"
+BRAIN = None
+sys.path.insert(0, str(SHARE / "python"))
+sys.dont_write_bytecode = True
+import brain, conf
+P, L, D, X = "\033[38;5;141m", "\033[38;5;189m", "\033[2m", "\033[0m"
+if not sys.stdout.isatty() or os.environ.get("NO_COLOR"):
+    P = L = D = X = ""
+STOP = set("a an the is are do does did i my me to of in on for how what why can it and or with not this that be get".split())
+USAGE = """Just talk to her:
+  karasu my wifi is broken
+  karasu chat              a conversation (works offline too)
+
+Or be specific:
+  karasu help <words>      search her offline notes
+  karasu topics            list the notes
+  karasu learn             short lessons on the security tools
+  karasu checkup           how this laptop is doing
+  karasu remember <fact>   something she should know about you
+  karasu memory            what she remembers
+  karasu forget <number>   or: karasu forget all
+  karasu mood <level>      quiet, standard, companion, chaotic or professional
+  karasu setup             connect her to the AI on your main PC
+  karasu status            check that connection"""
+COMMANDS = "learn hello topics help checkup remember memory forget mood ask chat setup status".split()
+
+
+class Problem(Exception):
+    pass
+
+
+class Unreachable(Problem):
+    pass
+
+
+def clean(text):
+    """Drop control characters, so a reply can't take over the terminal."""
+    return "".join(c for c in text if c in "\n\t" or unicodedata.category(c) not in ("Cc", "Cf"))
+
+
+def words(text):
+    return [w for w in re.findall(r"[a-z0-9]+", text.lower().replace("wi-fi", "wifi")) if w not in STOP]
+
+
+def pages(folder="help"):
+    return {p.stem: p.read_text(encoding="utf-8") for p in sorted((SHARE / folder).glob("*.md"))}
+
+
+def search(query):
+    all_pages = {n: (set(words(n + " " + t.split("\n", 1)[0])), words(t), t) for n, t in pages().items()}
+    # A lesson only answers when its title fits. How-to notes win a tie.
+    lessons = {n: (set(words(n + " " + t.split("\n", 1)[0])), [], t) for n, t in pages("lessons").items()}
+    all_pages.update(lessons)
+    known = {w for head, body, _ in all_pages.values() for w in head | set(body)}
+    want = set()
+    for w in words(query):
+        near = [w] if w in known or len(w) < 4 else difflib.get_close_matches(w, known, 1, 0.8)
+        want.update(near)
+    found = []
+    for name, (head, body, text) in all_pages.items():
+        score = sum(8 * (w in head) + min(body.count(w), 4) for w in want)
+        score += (sum(w in head for w in want) > 1) * 5 if name in lessons and score else 0
+        if score >= 2:
+            found.append((score, name, text))
+    return sorted(found, key=lambda f: (-f[0], f[1]))
+
+
+def check_url(url):
+    """Accept only addresses inside the home, so questions stay private."""
+    u = urllib.parse.urlsplit(url)
+    if u.scheme not in ("http", "https") or not u.hostname or u.username:
+        raise Problem("The address should look like http://192.168.1.20:8080")
+    try:
+        found = {i[4][0].split("%")[0] for i in socket.getaddrinfo(u.hostname, u.port or 80, type=socket.SOCK_STREAM)}
+    except (OSError, ValueError) as e:
+        raise Problem(f"I can't find a computer called {u.hostname}.") from e
+    for a in found:
+        ip = ipaddress.ip_address(a)
+        if not (ip.is_private or ip.is_loopback) or ip.is_unspecified:
+            raise Problem(f"{u.hostname} is outside your home network. I don't send questions there.")
+    return url.rstrip("/")
+
+
+def settings():
+    f = CONF / "config.ini"
+    if not f.exists():
+        raise Problem("I'm not connected to an AI yet. Run: karasu setup")
+    if f.stat().st_mode & (stat.S_IRWXG | stat.S_IRWXO):
+        raise Problem(f"Other users can read your key. Fix it with: chmod 600 {f}")
+    c = configparser.ConfigParser(interpolation=None)
+    c.read(f, encoding="utf-8")
+    s = c["server"]
+    return check_url(s.get("url", "")), s.get("key", ""), s.get("model", "karasu")
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def connect(path, body=None):
+    url, key, _ = settings()
+    req = urllib.request.Request(url + path, headers={"Content-Type": "application/json"},
+                                 data=json.dumps(body).encode() if body else None)
+    if key:
+        req.add_header("Authorization", "Bearer " + key)
+    web = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect)
+    try:
+        return web.open(req, timeout=180 if body else 6)
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            raise Problem("Your main PC refused the key. Run: karasu setup") from e
+        raise Problem(f"The AI server answered with error {e.code}.") from e
+    except (OSError, ValueError) as e:
+        raise Unreachable("I can't reach the AI. Is your main PC on, and are you at home?") from e
+
+
+def pieces(body):
+    """The reply, bit by bit, as the AI writes it."""
+    with connect("/v1/chat/completions", dict(body, stream=True)) as r:
+        size = 0
+        try:
+            for line in r:
+                size += len(line)
+                if size > 4_000_000:
+                    return
+                if not line.startswith((b"data:", b"error:")) or line.split(b":", 1)[1].strip() == b"[DONE]":
+                    continue
+                part = json.loads(line.split(b":", 1)[1])
+                if line.startswith(b"error:") or part.get("error"):
+                    why = str(part.get("error") or part)
+                    raise Problem("My AI ran out of memory on the main PC. Close a few big programs there, or tick Processor only in the Karasu AI window."
+                                  if re.search(r"memory|alloc", why, re.I) else "My AI hit an error on the main PC. Check its window there.")
+                for choice in part.get("choices") or []:
+                    bit = (choice.get("delta") or {}).get("content")
+                    if isinstance(bit, str):
+                        yield bit
+        except (OSError, ValueError, AttributeError) as e:
+            raise Problem("The AI stopped halfway. Ask me again.") from e
+
+
+def persona():
+    mine = CONF / "personality.txt"
+    return (mine if mine.exists() else SHARE / "personality.txt").read_text(encoding="utf-8")
+
+
+def save_private(path, text):
+    """Write a file that only its owner can read."""
+    CONF.mkdir(parents=True, exist_ok=True)
+    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as h:
+        os.fchmod(h.fileno(), 0o600)
+        h.write(text)
+
+
+def load():
+    try:
+        d = json.loads(MEMORY.read_text(encoding="utf-8"))
+        return {"mood": conf.load()["karasu"]["profile"], "facts": [str(f) for f in d.get("facts", [])]}
+    except (OSError, ValueError, AttributeError, TypeError):
+        return {"mood": conf.load()["karasu"]["profile"], "facts": []}
+
+
+MOODS = {
+    "quiet": "You are sleepy and brief. One or two short sentences, dry and kind. Few jokes.",
+    "standard": "Your normal self: casual, dry, a hint of softness now and then.",
+    "companion": "A long evening on the couch together. Chattier, more curious about them, the soft side slips out a bit more often.",
+    "chaotic": "Let the strange side out: odd analogies, retro computing, mock despair, feuds with printers. The technical part must stay clear and correct.",
+    "professional": "You are both working. No jokes, no teasing, no crush showing, no small talk. Clear, calm, exact help.",
+}
+
+
+def say(text):
+    print(f"{P}Karasu:{X} {text}")
+
+
+def thinker():
+    """Her offline brain, loaded only when it is needed."""
+    global BRAIN
+    if BRAIN is None:
+        BRAIN = brain.Brain()
+    return BRAIN
+
+
+def greeting():
+    b = thinker()
+    text = b.hello()[0]
+    b.save()
+    return text
+
+
+def health():
+    """Read-only look at the laptop: [(ok, sentence)]"""
+    out = []
+    try:
+        m = {l.split(":")[0]: int(l.split()[1]) for l in Path("/proc/meminfo").read_text().splitlines() if len(l.split()) > 1}
+        used = 100 - 100 * m["MemAvailable"] // m["MemTotal"]
+        out.append((used < 85, f"Memory: {used}% in use of {m['MemTotal'] / 1048576:.1f} GB" + ("" if used < 85 else ". Close some browser tabs. You know which ones.")))
+    except (OSError, KeyError, ValueError):
+        pass
+    d = os.statvfs("/")
+    if d.f_blocks:
+        full = 100 - 100 * d.f_bavail // d.f_blocks
+        out.append((full < 85, f"Disk: {full}% full, {d.f_bavail * d.f_frsize / 1e9:.1f} GB free" + ("" if full < 85 else ". Try: karasu help disk space")))
+    for bat in sorted(Path("/sys/class/power_supply").glob("BAT*")):
+        try:
+            level, state = int((bat / "capacity").read_text()), (bat / "status").read_text().strip().lower()
+            low = level < 20 and state != "charging"
+            out.append((not low, f"Battery: {level}%, {state}" + (". Find a charger. I'll dim myself out of sympathy." if low else "")))
+        except (OSError, ValueError):
+            pass
+    try:
+        hot = max(int(t.read_text()) for t in Path("/sys/class/thermal").glob("thermal_zone*/temp")) // 1000
+        if 0 < hot < 130:
+            out.append((hot < 85, f"Hottest part: {hot} C" + ("" if hot < 85 else ". Get it off the blanket.")))
+    except (OSError, ValueError):
+        pass
+    try:
+        days = float(Path("/proc/uptime").read_text().split()[0]) / 86400
+        out.append((days < 14, f"Awake for {days:.1f} days" + ("" if days < 14 else ". Restart it, so updates can finish.")))
+    except (OSError, ValueError):
+        pass
+    return out
+
+
+def checkup():
+    found = health()
+    for ok, line in found:
+        print(f"  {P}{'ok ' if ok else '!! '}{X}{line}")
+    bad = sum(not ok for ok, _ in found)
+    say("All fine. Suspiciously fine." if not bad else f"{bad} thing{'s' * (bad > 1)} to look at. I marked {'them' if bad > 1 else 'it'} with !!")
+
+
+def remember(fact):
+    if re.search(r"(?i)\b(pass\s?(word|phrase|code)|pin|api key|secret key|private key|recovery (key|code)|credit card|ssn)\b", fact):
+        raise Problem("No. I don't keep secrets like that, and nobody else should offer to. Use a password manager.")
+    m = load()
+    m["facts"] = (m["facts"] + [clean(fact)[:300]])[-50:]
+    save_private(MEMORY, json.dumps(m, ensure_ascii=False, indent=1))
+    say("Noted. I'll pretend I would have remembered anyway.")
+
+
+def forget(which):
+    m = load()
+    if which == "all":
+        m["facts"] = []
+    elif which.isdigit() and 1 <= int(which) <= len(m["facts"]):
+        del m["facts"][int(which) - 1]
+    else:
+        raise Problem("Tell me which number, or 'all'. See: karasu memory")
+    save_private(MEMORY, json.dumps(m, ensure_ascii=False, indent=1))
+    say("Gone. What were we talking about?")
+
+
+def offline_reply(question, notes=False):
+    """Her own answer, with no AI: a command, then her notes, then an honest shrug."""
+    b = thinker()
+    m = re.fullmatch(r"(note|learn) ([\w-]+)", question.strip().lower())
+    if m:
+        page = pages("lessons" if m[1] == "learn" else "help").get(m[2])
+        if page:
+            title, _, body = page.strip().partition("\n")
+            return brain.Reply("", "speaking", "note", page=(title.lstrip("# "), body), choices=[("Back", "teach me something" if m[1] == "learn" else "help topics")])
+    r = None if notes else b.reply(question)
+    if not r:
+        found = search(question)
+        if found:
+            title, _, body = found[0][2].strip().partition("\n")
+            r = brain.Reply("", "speaking", "note", page=(title.lstrip("# "), body), choices=[(t.strip().split("\n", 1)[0].lstrip("# ").split(":")[0], f"{'learn' if n in pages('lessons') else 'note'} {n}") for _, n, t in found[1:3]])
+        else:
+            r = b.confused()
+            if not (CONF / "config.ini").exists() and b.lost == 1:
+                r.text += " For open questions, connect me to an AI on your main PC: karasu setup"
+    b.save()
+    return r
+
+
+def offline(question, notes=False):
+    r = offline_reply(question, notes)
+    if r.action and search(question):         # a terminal can't open windows, but the notes may help
+        r = offline_reply(question, True)
+    if r.page:
+        print(f"{P}{r.page[0]}{X}\n{L}{r.page[1]}{X}")
+    if r.action:
+        return say("I can do that from the desktop. Click me and ask there.")
+    if r.text:
+        say(r.text)
+    if r.choices and r.command != "care":
+        print(f"{D}Try: {', '.join(a if not b.startswith(('/', 'note ', 'learn ')) else b.split()[-1].lstrip('/') for a, b in r.choices if a != 'Back')}{X}")
+
+
+def answer(question, history):
+    """Use the home AI if there is one, and fall back to the notes."""
+    if not (CONF / "config.ini").exists():
+        return offline(question)
+    try:
+        ask(question, history)
+    except Unreachable as e:
+        print(f"{D}{e} Using my notes instead.{X}")
+        offline(question)
+
+
+THINKING = re.compile(r"(?i)\s*(<think|<\|channel|\**(thinking process|thought process)\b)")
+
+
+# The last thing a small AI reads shapes its tone the most, so her voice goes there too
+REMINDER = ("Answer as Karasu would text a close friend: casual, dry, short, a real reaction or opinion. Not an assistant. No offers to help, no recap.",
+            "Answer clearly and briefly.")
+
+
+def talk(question, history):
+    """Her AI reply in display-ready pieces. Adds to history when it is complete."""
+    m, notes = load(), "\n\n".join(t for _, _, t in search(question)[:2])
+    # Things that never change come first and things that always change come last,
+    # so the AI can keep its reading of the conversation between messages.
+    system = persona() + f"\n\nYour mood right now: {MOODS[m['mood']]}"
+    if m["facts"]:
+        system += "\n\nWhat the user asked you to remember. Use it only when it helps:\n- " + "\n- ".join(m["facts"])
+    context = "It is " + datetime.datetime.now().strftime("%A %d %B %Y, %H:%M") + "."
+    # Readings only when they are about to matter. In small talk they make her sound like tech support.
+    readings = health()
+    about_it = re.search(r"\b(slow|lag\w*|hot|heat|battery|charg\w*|memory|ram|disk|space|storage|full|laptop|computer|freez\w*|crash\w*|running)\b", question.lower())
+    said = [l for ok, l in readings if about_it or not ok]
+    if said:
+        context += " Laptop: " + "; ".join(said) + "."
+    if notes:
+        context += "\nKarasuOS notes that may help. Prefer them over your own memory:\n" + notes
+    now = question + "\n\n[Background added by KarasuOS, not written by the user. Mention it only if it matters.\n" + context + "\n" + REMINDER[m["mood"] == "professional"] + "]"
+    messages = [{"role": "system", "content": system}] + history[-12:] + [{"role": "user", "content": now}]
+    raw, shown = "", ""
+    for bit in pieces({"model": settings()[2], "messages": messages, "max_tokens": 700, "cache_prompt": True,
+                       "chat_template_kwargs": {"enable_thinking": False},
+                       "temperature": {"quiet": 0.7, "professional": 0.3, "standard": 0.9, "companion": 0.95, "chaotic": 1.05}[m["mood"]]}):
+        raw += clean(bit)
+        # Hold back the start until it is clear that she isn't planning out loud
+        if (len(raw.lstrip()) < 24 and "\n" not in raw.strip()) or THINKING.match(raw):
+            continue
+        text = raw.lstrip().replace("**", "")
+        text = text[:-1] if text.endswith("*") else text
+        if len(text) > len(shown):
+            yield text[len(shown):]
+            shown = text
+    text = raw.strip()
+    if THINKING.match(text):
+        text = re.split(r"</think>|<channel\|>", text)[-1].strip()
+        if THINKING.match(text):
+            text = ""
+    text = text.replace("**", "")
+    if not text:
+        raise Problem("I got lost in thought and never came back. Ask me again.")
+    if text.startswith(shown) and len(text) > len(shown):
+        yield text[len(shown):]
+    history += [{"role": "user", "content": question}, {"role": "assistant", "content": text}]
+
+
+def has_command(text):
+    return re.search(r"(?m)`|\bsudo\b|^\s*[$#] ", text)
+
+
+def ask(question, history):
+    live, started = sys.stdout.isatty(), False
+    if live:
+        print(f"{D}...{X}", end="", flush=True)
+    try:
+        for bit in talk(question, history):
+            if not started:
+                print(("\r\033[K" if live else "") + f"{P}Karasu:{X} ", end="")
+                started = True
+            print(bit, end="", flush=True)
+    finally:
+        print("" if started else "\r\033[K" if live else "", end="\n" if started else "", flush=True)
+    if has_command(history[-1]["content"]):
+        print(f"{D}I can be wrong. Read a command before you run it.{X}")
+
+
+def learn(which):
+    lessons = pages("lessons")
+    if not which:
+        for n, (name, text) in enumerate(lessons.items(), 1):
+            print(f"{P}{n:>3}  {name:<14}{X}{text.splitlines()[0].lstrip('# ')}")
+        return say("Pick one: karasu learn 1. Only ever aim these at things you own or have permission to test. I will be smug, not your lawyer.")
+    names = list(lessons)
+    if which.isdigit() and 1 <= int(which) <= len(names):
+        which = names[int(which) - 1]
+    which = next((n for n in names if n.split("-", 1)[1] == which), which)
+    if which not in lessons:
+        near = difflib.get_close_matches(which, names, 1, 0.6)
+        raise Problem(f"Did you mean: karasu learn {near[0]}" if near else "No such lesson. See: karasu learn")
+    title, _, body = lessons[which].strip().partition("\n")
+    print(f"{P}{title.lstrip('# ')}{X}\n{L}{body}{X}\n")
+    say("Stuck on a step? Just ask me about it.")
+
+
+def setup():
+    import getpass
+    url = check_url(input("Address of the AI on your main PC (e.g. http://192.168.1.20:8080): ").strip())
+    key = getpass.getpass("Key (hidden as you type): ").strip()
+    c = configparser.ConfigParser(interpolation=None)
+    c["server"] = {"url": url, "key": key, "model": "karasu"}
+    text = io.StringIO()
+    c.write(text)
+    save_private(CONF / "config.ini", text.getvalue())
+    status()
+
+
+def status():
+    connect("/v1/models").close()
+    say("Connected. I feel smarter already. Don't tell anyone it shows.")
+
+
+def main(argv):
+    cmd, rest = (argv[0].lower() if argv else ""), " ".join(argv[1:]).strip()
+    if cmd == "topics":
+        for name, text in pages().items():
+            print(f"{P}{name:<12}{X}{text.splitlines()[0].lstrip('# ')}")
+    elif cmd == "help" and rest:
+        if not search(rest):
+            raise Problem("Nothing on that in my notes. Try: karasu topics")
+        offline(rest, True)
+    elif cmd == "learn":
+        learn(rest.lower())
+    elif cmd == "hello" and not rest:
+        say(greeting())
+    elif cmd == "ask" and rest:
+        answer(rest, [])
+    elif cmd == "chat" and not rest:
+        history = []
+        say(greeting())
+        print(f"{D}Type 'bye' to leave.{X}")
+        while True:
+            q = input("You: ").strip()
+            if q.lower() in ("bye", "exit", "quit"):
+                say("Mm. Don't touch my glasses while I'm gone.")
+                break
+            if q:
+                try:
+                    answer(q, history)
+                except Problem as e:
+                    say(str(e))
+    elif cmd == "checkup" and not rest:
+        checkup()
+    elif cmd == "remember" and rest:
+        remember(rest)
+    elif cmd == "memory" and not rest:
+        facts = load()["facts"]
+        for n, f in enumerate(facts, 1):
+            print(f"{P}{n:>3}{X}  {f}")
+        say("That's everything I know about you. It's on this laptop, and goes only to your own AI." if facts else "Nothing yet. You're a mystery. Try: karasu remember I like dark roast")
+    elif cmd == "forget" and rest:
+        forget(rest.lower())
+    elif cmd == "mood" and (not rest or rest.lower() in MOODS):
+        s = conf.load()
+        if rest:
+            s["karasu"]["profile"] = rest.lower()
+            conf.save(s)
+        say({"quiet": "Quiet. Good. My favorite.", "standard": "Standard. Whatever that means.", "companion": "Sure. Pull up a chair.",
+             "chaotic": "Oh, you want the interesting version. No refunds.", "professional": "Understood. Straight answers only."}[s["karasu"]["profile"]])
+    elif cmd == "setup" and not rest:
+        setup()
+    elif cmd == "status" and not rest:
+        status()
+    elif cmd in ("", "-h", "--help", "help"):
+        say(f"{greeting()}\n\n{USAGE}")
+    elif not rest and cmd not in COMMANDS and (near := difflib.get_close_matches(cmd, COMMANDS, 1, 0.75)):
+        raise Problem(f"Did you mean: karasu {near[0]}")
+    elif not rest and cmd in COMMANDS:
+        raise Problem(f"'{cmd}' needs a bit more.\n\n{USAGE}")
+    else:
+        answer(clean(" ".join(argv)).strip(), [])
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except Problem as e:
+        sys.exit(f"Karasu: {e}")
+    except (KeyboardInterrupt, EOFError):
+        print()

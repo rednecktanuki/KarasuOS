@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installation guide - KarasuOS</title>
+<meta name="description" content="Step-by-step KarasuOS installation guide: back up, verify, make a USB drive, boot it, try the live session and use the installer without losing files.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self' 'sha256-u9bjcdR6YeYA6C7KTioBw4ql0QV1DClWm3Y+NYlBiNM='; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="canonical" href="https://rednecktanuki.github.io/KarasuOS/installation/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="KarasuOS"><meta property="og:title" content="Installation guide - KarasuOS">
+<meta property="og:description" content="Step-by-step KarasuOS installation guide: back up, verify, make a USB drive, boot it, try the live session and use the installer without losing files."><meta property="og:url" content="https://rednecktanuki.github.io/KarasuOS/installation/"><meta property="og:image" content="https://rednecktanuki.github.io/KarasuOS/assets/img/social.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Karasu-chan in front of a blue sea, with the words KarasuOS, make computing personal again">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#06206e">
+<link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml"><link rel="icon" href="../assets/img/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="../assets/img/icon-180.png">
+<link rel="preload" href="../assets/fonts/nunito-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/style.css?v=336e779b">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Installation guide - KarasuOS", "url": "https://rednecktanuki.github.io/KarasuOS/installation/", "description": "Step-by-step KarasuOS installation guide: back up, verify, make a USB drive, boot it, try the live session and use the installer without losing files.", "isPartOf": {"@type": "WebSite", "name": "KarasuOS", "url": "https://rednecktanuki.github.io/KarasuOS/"}}</script>
+<script src="../assets/karasu.js?v=336e779b" defer></script>
+</head>
+<body class="inner" data-root="../" data-page="installation">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar"><div class="wrap">
+<a class="brand" href="../"><img src="../assets/img/logo.svg" alt="" width="44" height="44">KarasuOS</a>
+<nav aria-label="Main" class="wide"><ul><li><a href="../">Home</a></li><li><a href="../download/">Download</a></li><li><a href="../discover/">Discover</a></li><li><a href="../documentation/">Documentation</a></li><li><a href="../community/">Community</a></li><li><a href="../about/">About</a></li></ul></nav>
+<details class="menu"><summary>Menu</summary><nav aria-label="Main, small screen"><ul><li><a href="../">Home</a></li><li><a href="../download/">Download</a></li><li><a href="../discover/">Discover</a></li><li><a href="../documentation/">Documentation</a></li><li><a href="../community/">Community</a></li><li><a href="../about/">About</a></li></ul></nav></details>
+</div></header>
+<main id="main">
+<div class="band"><div class="wrap"><h1>Installing KarasuOS</h1><p>From download to your own desktop, one step at a time.</p></div></div><div class="sheet"><div class="wrap">
+<div class="warn"><p><strong>This guide is for the first alpha, which isn't out yet.</strong> The installer's menus have been tested. A full installation to a real disk has not. Until this note is gone, please use a spare computer or a virtual machine.</p></div>
+<h2>Step by step</h2>
+<ol class="steps">
+<li><h3>Back up your files</h3><p>Copy everything you care about to another drive or computer, then open a few of the copies to check them.</p></li>
+<li><h3>Check the computer</h3><p>You need a 64-bit Intel or AMD computer and a USB drive of 4 GB or more. We test with 4 GB of memory. Intel graphics work best, and some Broadcom Wi-Fi cards won't work yet.</p></li>
+<li><h3>Download and verify</h3><p>Get the image from the <a href="../download/">download page</a> and <a href="../download/#verify">check its fingerprint</a>.</p></li>
+<li><h3>Write it to a USB drive</h3><div class="warn"><p><strong>This erases the USB drive.</strong> Check that you picked the right one.</p></div>
+<p>On Windows, <a href="https://rufus.ie/">Rufus</a> does the job. If it asks how to write the image, choose DD mode. On Linux, find the drive's name with <code>lsblk</code>, then put it in place of <code>sdX</code>:</p>
+<pre tabindex="0"><code>sudo dd if=KarasuOS-0.4.0-Alpha-x86_64.iso of=/dev/sdX bs=4M status=progress conv=fsync</code></pre></li>
+<li><h3>Start from the USB drive</h3><p>Turn Secure Boot off in the computer's firmware settings. Then restart and open the boot menu, usually with Esc, F9, F10 or F12, and pick the USB drive. Both UEFI and older BIOS computers work, though BIOS ones show a simpler menu.</p><a class="shot " href="../assets/img/shot-bootmenu.webp"><img src="../assets/img/shot-bootmenu-720.webp" srcset="../assets/img/shot-bootmenu-720.webp 720w, ../assets/img/shot-bootmenu.webp 800w" sizes="(max-width: 720px) 94vw, 720px" width="800" height="600" alt="The KarasuOS boot menu with Start KarasuOS selected" loading=lazy decoding="async"></a></li>
+<li><h3>Look around first</h3><p>You're now in the live session, and nothing has been installed. Check that Wi-Fi, sound, the touchpad and the screen all work. The live login is <code>karasuos</code> with the password <code>karasuos</code>. Anything you save here is gone after a restart.</p></li>
+<li><h3>Open the installer</h3><p>Open a terminal and type:</p><pre tabindex="0"><code>sudo void-installer</code></pre><p>It keeps that name because it's a changed version of Void Linux's installer.</p><a class="shot " href="../assets/img/shot-inst-welcome.webp"><img src="../assets/img/shot-inst-welcome-720.webp" srcset="../assets/img/shot-inst-welcome-720.webp 720w, ../assets/img/shot-inst-welcome.webp 1366w" sizes="(max-width: 720px) 94vw, 720px" width="1366" height="768" alt="The installer&#x27;s first screen, which warns that installing erases the partitions you choose" loading=lazy decoding="async"></a></li>
+<li><h3>Go down the list</h3><p>Use the arrow keys and Enter. Nothing is written to the disk until you choose Install, except in the Partition step, which can save changes right away.</p><a class="shot " href="../assets/img/shot-inst-menu.webp"><img src="../assets/img/shot-inst-menu-720.webp" srcset="../assets/img/shot-inst-menu-720.webp 720w, ../assets/img/shot-inst-menu.webp 1366w" sizes="(max-width: 720px) 94vw, 720px" width="1366" height="768" alt="The installer&#x27;s menu" loading=lazy decoding="async"></a>
+<div class="scroll" tabindex="0" role="region" aria-label="Installer steps"><table><thead><tr><th scope="col">Step</th><th scope="col">What to do</th></tr></thead><tbody>
+<tr><th scope="row">Keyboard</th><td>Pick your layout.</td></tr><tr><th scope="row">Network, Mirror</th><td>Optional. The system is copied from the USB drive.</td></tr>
+<tr><th scope="row">Hostname</th><td>A name for the computer.</td></tr><tr><th scope="row">Locale, Timezone</th><td>Your language and city.</td></tr>
+<tr><th scope="row">RootPassword</th><td>A password for the administrator account.</td></tr>
+<tr><th scope="row">UserAccount</th><td>Your own name and password. The public live password is refused.</td></tr>
+<tr><th scope="row">BootLoader</th><td>The disk to start from. Usually the same disk you install to.</td></tr>
+<tr><th scope="row">Partition</th><td>Opens a partition editor. UEFI computers need a small "EFI System" partition as well as one for Linux.</td></tr>
+<tr><th scope="row">Filesystems</th><td>Choose what each partition is for. The EFI one is <code>vfat</code> at <code>/boot/efi</code>. The main one is usually <code>ext4</code> at <code>/</code>.</td></tr>
+<tr><th scope="row">Install</th><td>Shows a summary and asks once more.</td></tr></tbody></table></div>
+<div class="warn"><p><strong>Partition, Filesystems and Install can destroy data for good.</strong> Read the disk name and size out loud before you confirm. If anything looks unfamiliar, choose Back.</p></div></li>
+<li><h3>Restart</h3><p>Take out the USB drive when the screen goes dark, and sign in with the account you made. The live account is gone.</p></li>
+<li><h3>Update, then settle in</h3><p>Open a terminal and run <code>karasu-update</code>. After that, open KarasuOS Settings and make the place yours.</p></li>
+</ol>
+<h2>If it won't start</h2>
+<ul><li><strong>The USB drive isn't listed.</strong> Turn Secure Boot off, and write the drive again in DD mode.</li><li><strong>A black screen.</strong> In the boot menu choose More options, then Safe graphics.</li><li><strong>It stops while loading.</strong> Choose Start and show startup messages. The last lines usually say why.</li></ul>
+<p>More fixes are in the <a href="../documentation/#trouble">documentation</a>.</p>
+</div></div>
+
+</main>
+<footer><div class="wrap"><div class="cols"><div><h2>Get it</h2><ul><li><a href="../download/">Download</a></li><li><a href="../installation/" aria-current=page>Installation</a></li><li><a href="../documentation/">Documentation</a></li><li><a href="../security/">Security</a></li></ul></div><div><h2>Look around</h2><ul><li><a href="../discover/">Discover</a></li><li><a href="../screenshots/">Screenshots</a></li><li><a href="../preview/">Desktop preview</a></li><li><a href="../karasu/">Meet Karasu</a></li></ul></div><div><h2>The project</h2><ul><li><a href="../development/">Development</a></li><li><a href="../community/">Community</a></li><li><a href="../about/">About</a></li></ul></div><div><h2>Small print</h2><ul><li><a href="../legal/">Legal</a></li><li><a href="../privacy/">Privacy</a></li><li><a href="../legal/#attribution">Attribution</a></li></ul></div></div>
+<p>KarasuOS is an independent project by The Karasu Project. It is built from Void Linux packages and is not part of, or endorsed by, the Void Linux project. Linux&reg; is a registered trademark of Linus Torvalds.</p></div></footer>
+</body>
+</html>

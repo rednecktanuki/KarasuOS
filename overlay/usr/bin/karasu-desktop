@@ -1,0 +1,1431 @@
+#!/usr/bin/env python3
+"""Karasu on the desktop, and the status panel.
+
+karasu-desktop --background   start quietly at login
+karasu-desktop                open a conversation (also what the taskbar button does)
+karasu-desktop --event NAME   let another KarasuOS program report something, such as updateok
+Everything can be changed in karasu-settings. Her pictures are packs in /usr/share/karasuos/packs.
+"""
+import datetime, importlib.util, json, math, os, random, re, subprocess, sys, threading, time
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+import cairo
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango
+try:
+    gi.require_version("Wnck", "3.0")
+    from gi.repository import Wnck
+except (ValueError, ImportError):
+    Wnck = None
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.environ.get("KARASU_SHARE", "/usr/share/karasuos") + "/python")
+import brain, conf, machine
+_l = SourceFileLoader("karasu", os.environ.get("KARASU_BIN", "/usr/bin/karasu"))
+karasu = importlib.util.module_from_spec(importlib.util.spec_from_loader("karasu", _l))
+_l.exec_module(karasu)
+
+CASUAL, INFO, WARNING, CRITICAL = range(4)
+CSS = """
+.k-glass { background-color: rgba(10, 20, 58, 0.90); border: 1px solid rgba(158, 148, 240, 0.85); border-radius: 8px;
+  background-image: linear-gradient(to bottom, rgba(200,220,255,0.20), rgba(150,185,255,0.06) 34px, rgba(120,160,255,0.0) 35px); padding: 9px 11px; box-shadow: none; }
+.k-glass label { color: #eef3ff; }
+.k-name { background-image: linear-gradient(to bottom, #8f86e6, #5f58bd 50%, #514aa9 51%, #6a63cb); border-radius: 4px; padding: 1px 9px; border: 1px solid rgba(220,216,255,0.6); }
+.k-name label, label.k-name { color: #ffffff; font-weight: bold; font-size: 9pt; text-shadow: 0 1px 1px rgba(10,8,50,0.7); }
+.k-glass button { padding: 3px 10px; min-height: 0; border-radius: 4px; font-size: 9pt; color: #eaf1ff; background-color: rgba(70, 108, 205, 0.42); border: 1px solid rgba(180, 206, 255, 0.45); }
+.k-glass button:hover, .k-glass button:focus { background-color: rgba(98, 146, 245, 0.72); }
+.k-glass button.k-small { padding: 0 6px; background: transparent; border-color: transparent; color: #b9c8ee; }
+.k-glass button.k-small:hover, .k-glass button.k-small:focus { background: rgba(140, 175, 255, 0.30); }
+.k-glass entry { background: rgba(255,255,255,0.94); color: #14204a; caret-color: #14204a; border-radius: 4px; border: 1px solid rgba(170,200,255,0.9); }
+.k-her, .k-you { border-radius: 7px; padding: 6px 9px; }
+.k-her { background-color: rgba(120, 112, 220, 0.24); border: 1px solid rgba(168, 160, 245, 0.42); }
+.k-you { background-color: rgba(60, 128, 220, 0.38); border: 1px solid rgba(150, 205, 255, 0.50); }
+.k-glass button.k-copy { opacity: 0.35; font-size: 8pt; padding: 0 3px; }
+.k-glass button.k-copy:hover, .k-glass button.k-copy:focus { opacity: 1; }
+label.k-dim { color: #a5b4dc; font-size: 8pt; }
+.k-glass scrolledwindow, .k-glass viewport, .k-glass flowbox, .k-glass flowboxchild { background: transparent; border: none; padding: 0; box-shadow: none; }
+"""
+
+
+def monitor():
+    d = Gdk.Display.get_default()
+    return d.get_primary_monitor() or d.get_monitor(0)
+
+
+def screen_scale():
+    """Keeps her the same size to the eye on small and large screens."""
+    return min(1.8, max(.85, monitor().get_geometry().height / 768))
+
+
+def see_through(window):
+    visual = window.get_screen().get_rgba_visual()
+    if visual:
+        window.set_visual(visual)
+    window.set_app_paintable(True)
+
+
+def wipe(c):
+    c.set_operator(cairo.OPERATOR_SOURCE)
+    c.set_source_rgba(.06, .10, .25, 0 if Gdk.Screen.get_default().is_composited() else 1)
+    c.paint()
+    c.set_operator(cairo.OPERATOR_OVER)
+
+
+def start(argv):
+    """Start one of KarasuOS's own fixed programs. Never called with text a person or an AI wrote."""
+    try:
+        subprocess.Popen([os.path.expanduser(a) for a in argv], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+        return True
+    except OSError as e:
+        print(f"karasu-desktop: {argv[0]}: {e.strerror}", file=sys.stderr)
+        return False
+
+
+def button(label, action, small=False, tip=None):
+    b = Gtk.Button(label=label)
+    if small:
+        b.get_style_context().add_class("k-small")
+    if tip:
+        b.set_tooltip_text(tip)
+        b.get_accessible().set_name(tip)
+    b.connect("clicked", lambda _b: action())
+    return b
+
+
+class Pack:
+    """One set of pictures. A pack is a folder with pack.json, so new ones need no code."""
+
+    def __init__(self, name):
+        for folder in (conf.HOME / "karasu/packs" / name, conf.SHARE / "packs" / name, conf.SHARE / "packs/karasu-classic"):
+            try:
+                self.info = json.loads((folder / "pack.json").read_text(encoding="utf-8"))
+                self.w, self.h = self.info["size"]
+                self.fx, self.fy = self.info["feet"]
+                self.left, self.right = self.info["body"]
+                self.info["expressions"]["idle"]["file"]
+                self.folder = folder
+                break
+            except FileNotFoundError:
+                continue
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                print(f"karasu-desktop: {folder}: {e!r}", file=sys.stderr)
+        else:
+            raise SystemExit("karasu-desktop: no usable picture pack")
+        self.cache = {}
+
+    def move(self, face):
+        return self.info["expressions"].get(face, {}).get("move", "none")
+
+    def has(self, face):
+        return face in self.info["expressions"]
+
+    def get(self, face, height):
+        """(picture, clickable area) at this height, kept for the few faces used last"""
+        face = face if self.has(face) else "idle"
+        key = (face, height)
+        if key not in self.cache:
+            try:
+                p = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(self.folder / self.info["expressions"][face]["file"]), -1, height, True)
+            except GLib.Error as e:
+                print(f"karasu-desktop: {face}: {e.message}", file=sys.stderr)
+                return self.get("idle", height) if face != "idle" else (None, None)
+            s = Gdk.cairo_surface_create_from_pixbuf(p, 1, None)
+            if len(self.cache) >= 5:
+                del self.cache[next(iter(self.cache))]
+            self.cache[key] = (s, Gdk.cairo_region_create_from_surface(s))
+        else:
+            self.cache[key] = self.cache.pop(key)
+        return self.cache[key]
+
+
+def motion(name, t):
+    """(lift, sideways, tilt, squash, finished) for a movement that began t seconds ago"""
+    hop = lambda t, h, d: h * math.sin(math.pi * t / d) if 0 < t < d else 0
+    fade = lambda d: max(0, 1 - t / d)
+    if name == "double":
+        return hop(t, 9, .26) + hop(t - .30, 7, .24), 0, 0, 1, t > .6
+    if name == "hop":
+        return hop(t, 8, .3), 0, 0, 1 - .04 * hop(t - .3, 1, .12), t > .45
+    if name == "jump":
+        return hop(t, 13, .24), 0, 0, 1, t > .3
+    if name == "shake":
+        return 0, 4 * math.sin(t * 30) * fade(.5), 0, 1, t > .5
+    if name == "stomp":
+        return hop(t, 8, .16), 1.5 * math.sin(t * 60) * (.16 < t < .36), 0, 1 - .05 * hop(t - .16, 1, .14), t > .4
+    if name == "dip":
+        return -4 * math.sin(math.pi * min(1, t / 1.4)), 0, -.02 * math.sin(math.pi * min(1, t / 1.4)), 1, t > 1.4
+    if name == "tremble":
+        return 0, 1.3 * math.sin(t * 42) * min(1, fade(2.4) * 3), 0, 1, t > 2.4
+    if name == "tilt":
+        return 0, 0, .045 * math.sin(math.pi * min(1, t / 2)) ** .5 if t < 2 else 0, 1, t > 2
+    if name == "sink":
+        return -5 * math.sin(math.pi * min(1, t / 2.4)), 0, 0, 1, t > 2.4
+    if name == "look":
+        return 0, 0, .02 * math.sin(2 * math.pi * min(1, t / 2.2)), 1, t > 2.2
+    if name == "land":
+        return 0, 0, 0, 1 - .07 * math.sin(math.pi * min(1, t / .2)), t > .2
+    return 0, 0, 0, 1, True
+
+
+class Companion:
+    TOP, SIDE = 18, 10
+
+    def __init__(self, app):
+        self.app, self.face, self.old, self.changed = app, "idle", None, 0
+        self.moving, self.moved, self.talking, self.mouth, self.fade_from = "none", 0, False, 0, None
+        self.back, self.timer, self.breath, self.drag, self.pokes, self.drags = 0, 0, 0, None, [], []
+        self.beat, self.beat_height, self.hidden_by, self.born = 0, 7, set(), time.monotonic()
+        w = self.win = Gtk.Window(application=app, title="Karasu", decorated=False, resizable=False, skip_taskbar_hint=True, skip_pager_hint=True,
+                                  accept_focus=False, focus_on_map=False)
+        see_through(w)
+        w.set_type_hint(Gdk.WindowTypeHint.DOCK)
+        w.stick()
+        w.set_role("karasu-chibi")
+        self.area = Gtk.DrawingArea()
+        self.area.connect("draw", self.draw)
+        w.add(self.area)
+        w.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
+        w.connect("button-press-event", self.press)
+        w.connect("button-release-event", self.release)
+        w.connect("motion-notify-event", self.motion)
+        w.connect("realize", lambda _w: self.shape())
+        w.get_accessible().set_name("Karasu. Click to talk.")
+        self.configure()
+
+    # Size and place
+    def configure(self):
+        k = self.app.conf["karasu"]
+        if getattr(self, "pack", None) is None or self.pack.folder.name != k["pack"]:
+            self.pack = Pack(k["pack"])
+        self.height = round(k["height"] * screen_scale())
+        self.s = self.height / self.pack.h
+        self.w, self.h = math.ceil(self.pack.w * self.s) + 2 * self.SIDE, self.height + self.TOP + 6
+        self.win.set_size_request(self.w, self.h)
+        self.win.resize(self.w, self.h)
+        Gtk.Widget.set_opacity(self.win, k["opacity"])
+        self.layer()
+        self.place()
+        self.shape()
+        self.wake()
+        self.area.queue_draw()
+
+    def layer(self, up=False):
+        above = up or self.app.conf["karasu"]["above"]
+        self.win.set_keep_below(not above)
+        self.win.set_keep_above(above)
+
+    def body(self):
+        """Where her visible body and feet are on the screen: left, top, right, feet"""
+        x, y = self.pos
+        return (x + self.SIDE + self.pack.left * self.s, y + self.TOP, x + self.SIDE + self.pack.right * self.s, y + self.TOP + self.pack.fy * self.s)
+
+    def place(self, x=None, y=None):
+        """x is the gap to the left edge, or to the right edge when negative. y is the gap below her feet."""
+        k, g = self.app.conf["karasu"], monitor().get_workarea()
+        x = (k["x"] if k["x"] is not None else 14) if x is None else x
+        y = (k["y"] if k["y"] is not None else 10) if y is None else y
+        wide = (self.pack.right - self.pack.left) * self.s
+        left = g.x + x if x >= 0 else g.x + g.width + x - wide
+        left = min(max(g.x, left), g.x + g.width - wide)
+        feet = min(max(g.y + self.pack.fy * self.s, g.y + g.height - max(0, y)), g.y + g.height)
+        self.pos = (round(left - self.SIDE - self.pack.left * self.s), round(feet - self.TOP - self.pack.fy * self.s))
+        self.win.move(*self.pos)
+
+    def shape(self):
+        """Clicks land on her, and pass through everywhere else."""
+        gw, (_, region) = self.win.get_window(), self.pack.get(self.face, self.height)
+        if gw and region:
+            r = region.copy()
+            r.translate(self.SIDE, self.TOP)
+            gw.input_shape_combine_region(r, 0, 0)
+
+    # Showing and hiding
+    def visible(self):
+        return self.win.get_visible() and not self.hidden_by
+
+    def show(self, why="user"):
+        self.hidden_by.discard(why)
+        if not self.hidden_by and self.app.conf["karasu"]["visible"] and not self.win.get_visible():
+            self.born = time.monotonic()
+            self.win.show_all()
+            self.win.move(*self.pos)
+            self.wake()
+
+    def hide(self, why="user"):
+        self.hidden_by.add(why)
+        self.app.bubble.close()
+        self.win.hide()
+
+    # Faces and movement
+    def set_face(self, face, seconds=0, move=True):
+        face = face if self.pack.has(face) else "idle"
+        now = time.monotonic()
+        if face != self.face:
+            self.old, self.changed, self.face = self.face, now, face
+            self.shape()
+        self.back = now + seconds if seconds else 0
+        if move and self.app.conf["karasu"]["motion"] == "full":
+            m = self.pack.move(face)
+            if m not in ("none", "talk"):
+                self.do(m)
+        self.wake()
+
+    def do(self, movement):
+        if self.app.conf["karasu"]["motion"] == "full":
+            self.moving, self.moved = movement, time.monotonic()
+            self.wake()
+
+    def talk(self, on, sentence=False):
+        """Mouth and small bounces while words appear. She bounces as a sentence starts, not all the way through."""
+        if on and (sentence or not self.talking):
+            self.beat = time.monotonic()
+            self.beat_height = random.uniform(5, 9)
+        self.talking = on
+        self.wake()
+
+    def wake(self):
+        if not self.timer and self.visible():
+            self.timer = GLib.timeout_add(25, self.tick)
+
+    def tick(self):
+        now, style = time.monotonic(), self.app.conf["karasu"]["motion"]
+        if not self.visible():
+            self.timer = 0
+            return False
+        if self.back and now > self.back and not self.talking:
+            self.back = 0
+            self.set_face("idle", move=False)
+        if motion(self.moving, now - self.moved)[4]:
+            self.moving = "none"
+        self.area.queue_draw()
+        busy = self.talking or self.moving != "none" or now - self.changed < .2 or now - self.born < .4 or self.drag and self.drag[4]
+        if busy and style != "still":
+            return True
+        # Nothing is moving: only a slow breath, six pictures a second, or nothing at all
+        self.timer = 0
+        if self.back:
+            GLib.timeout_add(int(max(0, self.back - now) * 1000) + 20, lambda: self.wake() and False)
+        if style == "full" and not self.breath:
+            self.breath = GLib.timeout_add(170, self.breathe)
+        return False
+
+    def breathe(self):
+        if self.timer or not self.visible() or self.app.conf["karasu"]["motion"] != "full":
+            self.breath = 0
+            return False
+        self.area.queue_draw()
+        return True
+
+    def draw(self, _w, c):
+        wipe(c)
+        now, style = time.monotonic(), self.app.conf["karasu"]["motion"]
+        lift, side, tilt, squash, _ = motion(self.moving, now - self.moved)
+        face = self.face
+        if style == "full" and self.talking:
+            n = (now - self.beat) / .25
+            if n < 3:                                     # three soft bounces, each a little lower
+                lift += self.beat_height * (1 - .25 * int(n)) * math.sin(math.pi * (n % 1))
+                squash *= 1 - .03 * max(0, 1 - (n % 1) * 5) * (n > 1)
+        elif style == "full" and self.moving == "none" and not self.drag:
+            squash = 1 + .006 * math.sin(now * math.pi / 2)
+        if self.talking and face in ("idle", "speaking") and self.pack.has("speaking"):
+            face = "speaking" if int(now / .12) % 2 == 0 and style != "still" else "idle"
+        if self.drag and self.drag[4]:
+            lift, squash = lift + 5, 1.02
+        born = 1 if style == "still" else min(1, (now - self.born) / .35)
+        lift -= 10 * (1 - born) ** 2
+        ground = self.TOP + self.pack.fy * self.s
+        fx = self.SIDE + self.pack.fx * self.s
+        # a soft shadow where she stands
+        c.save(); c.translate(fx, ground); c.scale(1, .13)
+        r = self.height * .24 * (1 - max(0, lift) / 60)
+        g = cairo.RadialGradient(0, 0, 0, 0, 0, r)
+        g.add_color_stop_rgba(0, .02, .04, .15, .42 * born); g.add_color_stop_rgba(1, .02, .04, .15, 0)
+        c.set_source(g); c.arc(0, 0, r, 0, 7); c.fill(); c.restore()
+        c.translate(fx + side, ground - lift); c.rotate(tilt); c.scale(2 - squash, squash); c.translate(-self.pack.fx * self.s, -self.pack.fy * self.s)
+        mix = 1 if style == "still" else min(1, (now - self.changed) / .12)
+        if mix < 1 and self.old:
+            c.set_source_surface(self.pack.get(self.old, self.height)[0], 0, 0); c.paint_with_alpha(born)
+        picture = self.pack.get(face, self.height)[0]
+        if picture:
+            c.set_source_surface(picture, 0, 0); c.paint_with_alpha(born * mix)
+
+    # Mouse
+    def press(self, _w, e):
+        if e.button == 1 and e.type == Gdk.EventType.BUTTON_PRESS:
+            self.drag = [e.x_root, e.y_root, *self.pos, False]
+        elif e.button == 3:
+            self.app.menu().popup_at_pointer(e)
+        return True
+
+    def motion(self, _w, e):
+        if self.drag:
+            x0, y0, wx, wy, going = self.drag
+            dx, dy = e.x_root - x0, e.y_root - y0
+            if going or abs(dx) + abs(dy) > 8:
+                if not going:
+                    self.drag[4] = True
+                    self.app.bubble.close()
+                    self.app.play("karasu-poke")
+                    self.wake()
+                g = monitor().get_workarea()
+                wide = (self.pack.right - self.pack.left) * self.s
+                left = wx + dx + self.SIDE + self.pack.left * self.s
+                feet = wy + dy + self.TOP + self.pack.fy * self.s
+                mid = left + wide / 2 < g.x + g.width / 2
+                self.gap = (round(max(0, left - g.x)) if mid else min(-1, round(left + wide - g.x - g.width)), round(max(0, g.y + g.height - feet)))
+                self.place(*self.gap)
+        return True
+
+    def release(self, _w, e):
+        if e.button != 1 or not self.drag:
+            return True
+        moved, self.drag = self.drag[4], None
+        now = time.monotonic()
+        if moved:
+            self.app.change("karasu", x=self.gap[0], y=self.gap[1])
+            self.do("land")
+            self.drags = [t for t in self.drags if now - t < 60] + [now]
+            if len(self.drags) in (2, 6):
+                self.app.say_line("drag", CASUAL)
+            self.app.chat.place()
+        else:
+            self.pokes = [t for t in self.pokes if now - t < 6] + [now]
+            self.app.clicked(len(self.pokes))
+        return True
+
+
+class Bubble:
+    """Quick dialogue: a small visual novel style box beside her. It never takes the keyboard."""
+
+    def __init__(self, app):
+        self.app, self.text, self.shown, self.timer, self.leave, self.essential, self.over, self.level = app, "", 0, 0, 0, False, False, 0
+        w = self.win = Gtk.Window(application=app, title="Karasu says", decorated=False, resizable=False, skip_taskbar_hint=True, skip_pager_hint=True,
+                                  accept_focus=False, focus_on_map=False)
+        see_through(w)
+        w.connect("draw", lambda _w, c: wipe(c))
+        w.set_type_hint(Gdk.WindowTypeHint.NOTIFICATION)
+        w.set_keep_above(True)
+        w.stick()
+        w.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK | Gdk.EventMask.BUTTON_PRESS_MASK)
+        w.connect("enter-notify-event", lambda *_: self.hover(True))
+        w.connect("leave-notify-event", lambda _w, e: e.detail == Gdk.NotifyType.INFERIOR or self.hover(False))
+        w.connect("button-press-event", lambda *_: self.click())
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.get_style_context().add_class("k-glass")
+        top = Gtk.Box(spacing=4)
+        name = Gtk.Label(label="Karasu")
+        name.get_style_context().add_class("k-name")
+        top.pack_start(name, False, False, 0)
+        top.pack_end(button("\u00d7", self.close, True, "Dismiss"), False, False, 0)
+        top.pack_end(button("Talk", lambda: app.chat.show(), True, "Open a conversation"), False, False, 0)
+        self.label = Gtk.Label(xalign=0, wrap=True, max_width_chars=34, width_chars=20, selectable=False)
+        self.label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        self.more = Gtk.Label(label="\u25be", xalign=1)
+        self.more.get_style_context().add_class("k-dim")
+        self.flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=3, min_children_per_line=1, row_spacing=4, column_spacing=4, homogeneous=False)
+        for x in (top, self.label, self.flow, self.more):
+            box.pack_start(x, False, False, 0)
+        w.add(box)
+        box.show_all()
+
+    def say(self, text, face="speaking", choices=(), essential=False, level=INFO):
+        if not text:
+            return
+        k = self.app.conf["karasu"]
+        self.text, self.essential, self.level, self.face = text, essential, level, face
+        for c in self.flow.get_children():
+            self.flow.remove(c)
+        for label, said in list(choices)[:6]:
+            self.flow.add(button(label, lambda s=said: self.app.chosen(s)))
+        self.flow.show_all()
+        self.flow.set_visible(bool(choices))
+        self.label.get_pango_context()
+        attrs = Pango.AttrList()
+        attrs.insert(Pango.attr_size_new(int(k["text_size"] * Pango.SCALE)))
+        self.label.set_attributes(attrs)
+        self.shown = 0 if k["typewriter"] and k["motion"] != "still" else len(text)
+        self.write()
+        self.win.resize(1, 1)
+        self.place()
+        self.win.show()
+        self.place()
+        GLib.idle_add(self.place)
+        pet = self.app.companion
+        pet.layer(True)
+        pet.set_face(face, 0)
+        pet.talk(self.shown < len(text), True)
+        self.app.play("karasu-speak")
+        self.finish_at()
+        if not self.timer:
+            self.timer = GLib.timeout_add(33, self.tick)
+
+    def write(self):
+        esc = GLib.markup_escape_text
+        # the rest of the text is there but invisible, so the box doesn't grow while she talks
+        hidden = f'<span alpha="1">{esc(self.text[self.shown:])}</span>' if self.shown < len(self.text) else ""
+        self.label.set_markup(esc(self.text[:self.shown]) + hidden)
+        self.more.set_text("\u25be" if self.shown < len(self.text) else "\u25c6")
+
+    def finish_at(self):
+        self.leave = time.monotonic() + 2.4 + len(self.text) * .058 + (4 if self.flow.get_visible() else 0)
+
+    def tick(self):
+        if not self.win.get_visible():
+            self.timer = 0
+            return False
+        if self.shown < len(self.text):
+            before = self.text[self.shown - 1:self.shown + 1]
+            self.shown = min(len(self.text), self.shown + (0 if before.startswith((".", "?", "!")) and random.random() < .75 else 2))
+            if re.match(r"[.?!] ", before):
+                self.app.companion.talk(True, True)
+            self.write()
+            if self.shown >= len(self.text):
+                self.done()
+        elif not self.over and not self.essential and time.monotonic() > self.leave:
+            self.timer = 0
+            self.close()
+            return False
+        return True
+
+    def done(self):
+        self.app.companion.talk(False)
+        self.app.companion.set_face(self.face, 3.5, move=False)
+        self.finish_at()
+
+    def click(self):
+        """A click finishes the sentence. A second click puts it away."""
+        if self.shown < len(self.text):
+            self.shown = len(self.text)
+            self.write()
+            self.done()
+        else:
+            self.close()
+        return True
+
+    def hover(self, on):
+        self.over = on
+        if not on:
+            self.leave = max(self.leave, time.monotonic() + 1.5)
+        return False
+
+    def place(self):
+        (l, t, r, _f), g = self.app.companion.body(), monitor().get_workarea()
+        w, h = self.win.get_size()
+        w = max(w, self.win.get_preferred_size()[1].width)
+        h = max(self.win.get_preferred_size()[1].height, 1)
+        x = r + 2 if r + 2 + w <= g.x + g.width else l - w - 2
+        self.win.move(int(min(max(g.x + 4, x), g.x + g.width - w - 4)), int(min(max(g.y + 4, t + 6), g.y + g.height - h - 8)))
+        return False
+
+    def close(self):
+        if self.win.get_visible():
+            self.win.hide()
+            self.app.companion.talk(False)
+            self.app.companion.layer()
+            self.app.next_event()
+
+
+class Chat:
+    """Conversation mode."""
+    SMALL, LARGE = (400, 410), (560, 560)
+
+    def __init__(self, app):
+        self.app, self.history, self.busy, self.pending, self.large, self.live = app, [], False, "", False, None
+        w = self.win = Gtk.Window(application=app, title="Talk to Karasu", decorated=False, skip_taskbar_hint=False, resizable=False)
+        see_through(w)
+        w.connect("draw", lambda _w, c: wipe(c))
+        w.set_icon_name("user-available")
+        w.connect("delete-event", lambda *_: self.hide() or True)
+        w.connect("key-press-event", self.key)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+        box.get_style_context().add_class("k-glass")
+        top = Gtk.Box(spacing=2)
+        name = Gtk.Label(label="Karasu")
+        name.get_style_context().add_class("k-name")
+        bar = Gtk.EventBox()
+        bar.add(name)
+        top.pack_start(bar, False, False, 0)
+        self.grow = button("\u25a1", self.toggle_size, True, "Make this window larger or smaller")
+        for b in (button("\u00d7", self.hide, True, "Close"), self.grow, button("A+", lambda: self.text_size(1), True, "Larger text"),
+                  button("A\u2212", lambda: self.text_size(-1), True, "Smaller text"), button("Clear", self.clear, True, "Clear this conversation")):
+            top.pack_end(b, False, False, 0)
+        self.list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.scroll.add(self.list)
+        self.flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=6, row_spacing=4, column_spacing=4)
+        row = Gtk.Box(spacing=6)
+        self.entry = Gtk.Entry(placeholder_text="Ask me something, or type help")
+        self.entry.set_max_length(2000)
+        self.entry.connect("activate", lambda _e: self.send())
+        row.pack_start(self.entry, True, True, 0)
+        row.pack_start(button("Send", self.send), False, False, 0)
+        box.pack_start(top, False, False, 0)
+        box.pack_start(self.scroll, True, True, 0)
+        box.pack_start(self.flow, False, False, 0)
+        box.pack_end(row, False, False, 0)
+        w.add(box)
+        box.show_all()
+        self.resize()
+
+    def key(self, _w, e):
+        ctrl = e.state & Gdk.ModifierType.CONTROL_MASK
+        if e.keyval == Gdk.KEY_Escape:
+            self.hide()
+        elif ctrl and e.keyval in (Gdk.KEY_plus, Gdk.KEY_equal, Gdk.KEY_KP_Add):
+            self.text_size(1)
+        elif ctrl and e.keyval in (Gdk.KEY_minus, Gdk.KEY_KP_Subtract):
+            self.text_size(-1)
+        elif ctrl and e.keyval == Gdk.KEY_l:
+            self.clear()
+        elif self.live and self.live[2] < len(self.live[1]) and e.keyval in (Gdk.KEY_space, Gdk.KEY_Return) and not self.entry.get_text():
+            self.complete()
+        else:
+            return False
+        return True
+
+    # Window
+    def resize(self):
+        g = monitor().get_workarea()
+        w, h = self.LARGE if self.large else self.SMALL
+        self.size = (min(w, g.width - 16), min(h, g.height - 16))
+        self.win.set_size_request(*self.size)
+        self.win.resize(*self.size)
+
+    def toggle_size(self):
+        self.large = not self.large
+        self.resize()
+        self.place()
+
+    def place(self):
+        (l, _t, r, f), g, (w, h) = self.app.companion.body(), monitor().get_workarea(), self.size
+        if not self.app.conf["karasu"]["visible"]:
+            r = g.x + 10
+        x = r + 6 if r + 6 + w <= g.x + g.width else l - w - 6
+        self.win.move(int(min(max(g.x + 4, x), g.x + g.width - w - 4)), int(min(max(g.y + 4, f - h), g.y + g.height - h - 8)))
+
+    def show(self):
+        self.app.bubble.close()
+        if not self.list.get_children():
+            text, face = self.app.brain.hello()
+            self.app.brain.save()
+            self.speak(text, face, [("What can you do?", "help"), ("Teach me something", "teach me something"), ("Tell me a joke", "tell me a joke")])
+        self.place()
+        self.win.show()
+        self.win.present_with_time(Gtk.get_current_event_time() or Gdk.CURRENT_TIME)
+        self.place()
+        self.app.companion.layer(True)
+        self.entry.grab_focus()
+
+    def hide(self):
+        self.win.hide()
+        self.complete()
+        self.app.companion.layer()
+
+    def text_size(self, step):
+        self.app.change("karasu", text_size=min(20, max(8, self.app.conf["karasu"]["text_size"] + step)))
+        for row in self.list.get_children():
+            self.style(row.label)
+
+    def style(self, label):
+        a = Pango.AttrList()
+        a.insert(Pango.attr_size_new(int(self.app.conf["karasu"]["text_size"] * Pango.SCALE)))
+        if getattr(label, "code", False):
+            a.insert(Pango.attr_family_new("DejaVu Sans Mono"))
+        label.set_attributes(a)
+
+    def clear(self):
+        for c in self.list.get_children() + self.flow.get_children():
+            c.destroy()
+        self.history, self.live, self.pending = [], None, ""
+        self.choices([("What can you do?", "help")])
+
+    # Messages
+    def message(self, text, mine=False, code=False, dim=False):
+        row = Gtk.Box(spacing=3)
+        label = Gtk.Label(label=text, xalign=0, wrap=True, selectable=True, can_focus=False)
+        label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        label.set_max_width_chars(44)
+        label.code = code
+        if not dim:
+            label.get_style_context().add_class("k-you" if mine else "k-her")
+        else:
+            label.get_style_context().add_class("k-dim")
+        self.style(label) if not dim else None
+        row.label = label
+        copy = button("Copy", lambda: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(label.get_text(), -1), True, "Copy this message")
+        copy.get_style_context().add_class("k-copy")
+        copy.set_valign(Gtk.Align.END)
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.END)
+        if self.app.conf["karasu"]["timestamps"] and not dim:
+            t = Gtk.Label(label=datetime.datetime.now().strftime("%H:%M"))
+            t.get_style_context().add_class("k-dim")
+            side.pack_start(t, False, False, 0)
+        if not dim:
+            side.pack_start(copy, False, False, 0)
+        (row.pack_end if mine else row.pack_start)(label, False, False, 0)
+        (row.pack_end if mine else row.pack_start)(side, False, False, 0)
+        self.list.pack_start(row, False, False, 0)
+        row.show_all()
+        old = self.list.get_children()
+        for r in old[:-200]:
+            r.destroy()
+        self.down()
+        return row
+
+    def down(self, to=None):
+        def go():
+            a = self.scroll.get_vadjustment()
+            a.set_value(min(to.get_allocation().y if to else a.get_upper(), a.get_upper() - a.get_page_size()))
+            return False
+        GLib.timeout_add(40, go)
+
+    def choices(self, items):
+        for c in self.flow.get_children():
+            c.destroy()
+        for label, said in items:
+            self.flow.add(button(label, lambda s=said: self.app.chosen(s)))
+        self.flow.show_all()
+        self.flow.set_visible(bool(items))
+
+    def speak(self, text, face="speaking", choices=(), after=None):
+        """Her words, appearing at reading speed. A click or Space finishes them at once."""
+        self.complete()
+        row = self.message("")
+        self.live = [row, text, 0, face, list(choices), after]
+        row.label.connect("button-press-event", lambda *_: self.complete() or False)
+        self.choices([])
+        if not self.app.conf["karasu"]["typewriter"] or self.app.conf["karasu"]["motion"] == "still":
+            return self.complete()
+        self.app.companion.set_face(face)
+        self.app.companion.talk(True, True)
+        GLib.timeout_add(33, self.tick, row)
+
+    def tick(self, row):
+        if not self.live or self.live[0] is not row:
+            return False
+        text, n = self.live[1], self.live[2]
+        if re.match(r"[.?!] ", text[max(0, n - 1):n + 1]):
+            self.app.companion.talk(True, True)
+        self.live[2] = n = min(len(text), n + 3)
+        row.label.set_text(text[:n])
+        self.down()
+        if n >= len(text):
+            self.complete()
+            return False
+        return True
+
+    def complete(self):
+        if self.live:
+            row, text, _, face, items, after = self.live
+            self.live = None
+            row.label.set_text(text)
+            self.app.companion.talk(False)
+            self.app.companion.set_face(face, 5, move=False)
+            self.choices(items)
+            self.down()
+            if after:
+                after()
+
+    # Asking
+    def send(self):
+        said = karasu.clean(self.entry.get_text()).strip()
+        if said and not self.busy:
+            self.entry.set_text("")
+            self.ask(said, said)
+
+    def ask(self, said, label=None):
+        if self.busy:
+            return
+        self.complete()
+        if label:
+            self.message(label, mine=True)
+        if self.pending:
+            action, self.pending = self.pending, ""
+            if re.fullmatch(r"(yes|yeah|yep|y|sure|ok|okay|do it|yes,? do it)[.! ]*", said.lower()):
+                return self.speak(brain.SPOKEN.get(action) or self.app.brain.line("shutdown")[0], "speaking", after=lambda: self.app.act(action))
+            if re.fullmatch(r"(no|nope|n|cancel|never ?mind|stop)[.! ]*", said.lower()):
+                return self.speak("Okay. Nothing happened.", "idle")
+        cid, sure = self.app.brain.registry.find(said)
+        local = said.startswith("/") or re.match(r"(note|learn) [\w-]+$", said) or cid and sure >= .8 or brain.CRISIS.search(said.lower())
+        if local or not self.app.has_ai():
+            return self.answer(said)
+        self.busy = True
+        self.app.companion.set_face("idle")
+        self.wait = self.message("...")
+        threading.Thread(target=self.think, args=(said,), daemon=True).start()
+
+    def answer(self, said):
+        r = karasu.offline_reply(said)
+        if r.page:
+            title, body = r.page
+            first = self.message(title)
+            for kind, text in for_reading(body):
+                self.message(text, code=kind)
+            self.choices(r.choices)
+            self.down(first)
+            self.app.companion.set_face("speaking", 3)
+            return
+        if r.ask:
+            self.pending = r.action
+        act = r.action if r.action and not r.ask else None
+        self.speak(r.text, r.face, r.choices, (lambda: self.app.act(act)) if act else None)
+
+    def think(self, said):
+        whole, face = "", None
+        try:
+            for bit in karasu.talk(said, self.history):
+                whole += bit
+                GLib.idle_add(self.stream, whole)
+        except karasu.Unreachable as e:
+            GLib.idle_add(self.unreachable, str(e), said)
+            return
+        except karasu.Problem as e:
+            whole, face = str(e), "annoyed"
+        except Exception as e:  # a surprise here must not leave her stuck
+            print(f"karasu-desktop: {e!r}", file=sys.stderr)
+            whole, face = "Something in my head just snapped. Ask me again.", "shocked"
+        GLib.idle_add(self.thought, whole, face, said)
+
+    def stream(self, text):
+        if self.busy and self.wait.get_parent():
+            if self.wait.label.get_text() == "...":
+                self.app.companion.talk(True, True)
+            self.wait.label.set_text(text)
+            self.down()
+
+    def unreachable(self, why, said):
+        self.wait.destroy()
+        self.busy = False
+        self.message(f"{why} Using what I know.", dim=True)
+        self.answer(said)
+
+    def thought(self, whole, face, said):
+        self.stream(whole)
+        self.busy = False
+        self.app.companion.talk(False)
+        self.app.companion.set_face(face or expression(whole, said), 6)
+        if karasu.has_command(whole):
+            self.message("I can be wrong. Read a command before you run it.", dim=True)
+        if not self.win.get_visible():
+            self.app.play("notification")
+
+
+def for_reading(body):
+    """Split a note into (is it code, text) blocks that wrap well."""
+    out = []
+    for block in re.split(r"\n\s*\n", body.strip("\n")):
+        kind, lines = None, []
+        for line in block.split("\n") + [None]:
+            k = None if line is None else line.startswith((" ", "\t"))
+            if lines and k != kind:
+                out.append((kind, "\n".join(lines) if kind else " ".join(lines)))
+                lines = []
+            kind = k
+            if line is not None:
+                command, _, meaning = line.strip().partition("   ")
+                lines.append(command + (f"\n    {meaning.strip()}" if k and meaning.strip() else ""))
+    return out
+
+
+def expression(text, asked=""):
+    """Which face suits an AI reply?"""
+    low, asked = text.lower(), asked.lower()
+    if re.search(r"\b(back ?up|risk|careful|erases?|warning|permanently|irreversible)\b", low):
+        return "suspicious"
+    if re.search(r"\b(cute|adorable|kawaii)\b", asked):
+        return "annoyed"
+    if re.search(r"\b(it works?|working|fixed|solved|passed)\b", asked):
+        return "triumphant"
+    if re.search(r"\b(thanks|thank you|love|best)\b", asked):
+        return "embarrassed"
+    if re.search(r"\b(jokes?|funny|lol|haha)\b", asked):
+        return "giggling"
+    return "idle"
+
+
+class Panel:
+    """The status panel. It reads only what it shows, and stops when nobody can see it."""
+
+    def __init__(self, app):
+        self.app, self.timer, self.cpu, self.down, self.up, self.total = app, 0, 0, 0, 0, (0, 0)
+        self.cpu_before = self.net_before = None
+        self.hidden_by, self.drag = set(), None
+        w = self.win = Gtk.Window(application=app, title="KarasuOS status", decorated=False, resizable=False, skip_taskbar_hint=True, skip_pager_hint=True,
+                                  accept_focus=False, focus_on_map=False)
+        see_through(w)
+        w.set_type_hint(Gdk.WindowTypeHint.DOCK)
+        w.set_keep_below(True)
+        w.stick()
+        w.set_role("karasuos-status")
+        self.area = Gtk.DrawingArea()
+        self.area.connect("draw", self.draw)
+        w.add(self.area)
+        w.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.SCROLL_MASK)
+        w.connect("button-press-event", self.press)
+        w.connect("button-release-event", self.release)
+        w.connect("motion-notify-event", self.motion)
+        w.connect("scroll-event", self.wheel)
+        w.connect("realize", lambda _w: self.shape())
+
+    def rows(self):
+        p = self.app.conf["panel"]
+        show, out = p["show"], []
+        b = machine.battery()
+        if b and show["battery"]:
+            out.append(("Battery", b[0] / 100, f"{b[0]}%" + (" +" if b[1] == "charging" else ""), b[0] < 20 and b[1] != "charging"))
+        if p["mode"] == "compact":
+            return out
+        if show["cpu"]:
+            out.append(("Processor", self.cpu, f"{self.cpu * 100:.0f}%", self.cpu > .92))
+        m = machine.memory()
+        if m and show["memory"]:
+            out.append(("Memory", m[0] / m[1], f"{m[0] / 2**30:.1f} / {m[1] / 2**30:.1f} GB", m[0] / m[1] > .88))
+        if show["storage"]:
+            ds = machine.disks() if p["mode"] == "advanced" else []
+            for where, free, total in ds[:3] or [("/", *(machine.disk() or (0, 1)))]:
+                out.append(("Storage" if where == "/" else where.rsplit("/", 1)[-1][:11], 1 - free / total, machine.size(free) + " free", free / total < .1))
+        return out
+
+    def facts(self):
+        if self.app.conf["panel"]["mode"] != "advanced":
+            return []
+        up, hot, (cpu, n) = machine.uptime(), machine.heat(), machine.processor()
+        out = [("Chip", re.sub(r"\s*@.*|\bProcessor\b", "", cpu or "").strip()[:28]), ("Threads", str(n)), ("Heat", hot and f"{hot} \u00b0C"), ("On for", up and machine.spell(up))]
+        if self.app.conf["panel"]["show"]["network"]:
+            out.append(("Received", machine.size(self.total[0])))
+            out.append(("Sent", machine.size(self.total[1])))
+        return [(a, b) for a, b in out if b]
+
+    def configure(self):
+        p = self.app.conf["panel"]
+        if p["mode"] == "off":
+            self.win.hide()
+            return
+        self.k = p["scale"] * min(1.5, max(.9, screen_scale()))
+        self.read()
+        self.fit()
+        if not self.hidden_by:
+            self.win.show_all()
+        self.place()
+        self.shape()
+        if self.timer:
+            GLib.source_remove(self.timer)
+        self.timer = GLib.timeout_add_seconds(15 if p["mode"] == "compact" else 2, self.tick)
+
+    def fit(self):
+        p, n, f = self.app.conf["panel"], len(self.rows()), len(self.facts())
+        self.h = 74 + n * 25 + (f * 16 + 8 if f else 0) + (22 if p["show"]["network"] and p["mode"] != "compact" else 0) + (4 if n else 0)
+        self.w = 236
+        size = (math.ceil(self.w * self.k), math.ceil(self.h * self.k))
+        if size != getattr(self, "size", None):
+            self.size = size
+            self.win.set_size_request(*size)
+            self.win.resize(*size)
+
+    def place(self):
+        p, g = self.app.conf["panel"], monitor().get_workarea()
+        # beside the column of desktop icons, or in the corner when there are none
+        x = p["x"] if p["x"] is not None else 112 if self.app.icons() else 16
+        y = p["y"] if p["y"] is not None else 16
+        self.pos = (int(min(max(0, x), g.width - self.size[0])) + g.x, int(min(max(0, y), g.height - self.size[1])) + g.y)
+        self.win.move(*self.pos)
+
+    def shape(self):
+        if self.win.get_window():
+            self.win.get_window().input_shape_combine_region(cairo.Region() if self.app.conf["panel"]["locked"] else cairo.Region(cairo.RectangleInt(0, 0, *self.size)), 0, 0)
+
+    def show(self, why):
+        self.hidden_by.discard(why)
+        if not self.hidden_by and self.app.conf["panel"]["mode"] != "off":
+            self.configure()
+
+    def hide(self, why):
+        self.hidden_by.add(why)
+        self.win.hide()
+
+    def tick(self):
+        if not self.win.get_visible():
+            self.timer = 0
+            return False
+        self.read()
+        self.fit()
+        self.area.queue_draw()
+        return True
+
+    def read(self):
+        if self.app.conf["panel"]["mode"] == "compact":
+            return
+        now = machine.cpu_times()
+        if self.cpu_before and now[0] > self.cpu_before[0]:
+            self.cpu = min(1, max(0, 1 - (now[1] - self.cpu_before[1]) / (now[0] - self.cpu_before[0])))
+        self.cpu_before = now
+        rx = tx = 0
+        for line in (machine.text("/proc/net/dev") or "").splitlines()[2:]:
+            name, rest = line.split(":", 1)
+            f = rest.split()
+            if name.strip() != "lo" and len(f) > 8:
+                rx, tx = rx + int(f[0]), tx + int(f[8])
+        t = time.monotonic()
+        if self.net_before:
+            dt = max(.2, t - self.net_before[2])
+            self.down, self.up = max(0, rx - self.net_before[0]) / dt, max(0, tx - self.net_before[1]) / dt
+        self.net_before, self.total = (rx, tx, t), (rx, tx)
+
+    def draw(self, _w, c):
+        wipe(c)
+        p = self.app.conf["panel"]
+        c.scale(self.k, self.k)
+        w, h, r = self.w, self.h, 7
+        c.new_path()
+        for x, y, a in ((w - r - .5, r + .5, -90), (w - r - .5, h - r - .5, 0), (r + .5, h - r - .5, 90), (r + .5, r + .5, 180)):
+            c.arc(x, y, r, math.radians(a), math.radians(a + 90))
+        c.close_path()
+        c.set_source_rgba(.04, .09, .28, p["opacity"]); c.fill_preserve()
+        glass = cairo.LinearGradient(0, 0, 0, h)
+        cut = min(.6, 34 / h)
+        for at, col in ((0, (.85, .92, 1, .30)), (cut, (.7, .84, 1, .09)), (cut + .001, (.6, .8, 1, .01)), (1, (.4, .7, 1, .16))):
+            glass.add_color_stop_rgba(at, *col[:3], col[3] * (.4 + .6 * p["opacity"]))
+        c.set_source(glass); c.fill_preserve()
+        c.set_source_rgba(.86, .94, 1, .55); c.set_line_width(1); c.stroke()
+
+        def text(x, y, s, size, colour=(1, 1, 1), bold=False, right=False):
+            c.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
+            c.set_font_size(size)
+            x -= c.text_extents(s).x_advance if right else 0
+            c.move_to(x + .6, y + .9); c.set_source_rgba(.01, .03, .14, .75); c.show_text(s)
+            c.move_to(x, y); c.set_source_rgb(*colour); c.show_text(s)
+
+        now, soft, sky = datetime.datetime.now(), (.80, .88, 1), (.62, .85, 1)
+        text(14, 40, now.strftime("%H:%M"), 32)
+        text(14, 60, now.strftime("%A, %d %B").replace(" 0", " "), 11, soft)
+        y = 80
+        for name, value, words, bad in self.rows():
+            value = min(1, max(0, value))
+            text(14, y + 2, name, 10, soft)
+            text(w - 14, y + 2, words, 10, (1, .62, .55) if bad else (1, 1, 1), right=True)
+            c.rectangle(14, y + 7, w - 28, 6); c.set_source_rgba(0, .02, .12, .55); c.fill()
+            if value > 0:
+                bar = cairo.LinearGradient(0, y + 7, 0, y + 13)
+                a, b = ((1, .72, .62), (.86, .26, .22)) if bad else ((.72, .92, 1), (.20, .56, .92))
+                bar.add_color_stop_rgb(0, *a); bar.add_color_stop_rgb(.5, *b); bar.add_color_stop_rgb(1, *[min(1, v * 1.25) for v in b])
+                c.rectangle(14, y + 7, max(2, (w - 28) * value), 6); c.set_source(bar); c.fill()
+            y += 25
+        facts = self.facts()
+        if facts:
+            y += 4
+            for a, b in facts:
+                text(14, y + 2, a, 9.5, soft)
+                text(w - 14, y + 2, b, 9.5, right=True)
+                y += 16
+            y += 4
+        if p["show"]["network"] and p["mode"] != "compact":
+            text(14, y + 4, f"\u2193 {machine.size(self.down)}/s", 10, sky)
+            text(w - 14, y + 4, f"\u2191 {machine.size(self.up)}/s", 10, sky, right=True)
+
+    def press(self, _w, e):
+        if e.button == 1:
+            self.drag = (e.x_root - self.pos[0], e.y_root - self.pos[1])
+        elif e.button == 3:
+            self.app.panel_menu().popup_at_pointer(e)
+        return True
+
+    def motion(self, _w, e):
+        if self.drag:
+            g = monitor().get_workarea()
+            self.app.conf["panel"]["x"], self.app.conf["panel"]["y"] = int(e.x_root - self.drag[0] - g.x), int(e.y_root - self.drag[1] - g.y)
+            self.place()
+        return True
+
+    def release(self, _w, _e):
+        if self.drag:
+            self.drag, g = None, monitor().get_workarea()
+            self.app.change("panel", x=self.pos[0] - g.x, y=self.pos[1] - g.y)
+        return True
+
+    def wheel(self, _w, e):
+        step = {Gdk.ScrollDirection.UP: .05, Gdk.ScrollDirection.DOWN: -.05}.get(e.direction, 0)
+        if step and e.state & Gdk.ModifierType.CONTROL_MASK:
+            self.app.change("panel", scale=round(min(2, max(.7, self.app.conf["panel"]["scale"] + step)), 2))
+        return True
+
+
+class App(Gtk.Application):
+    # kind: (priority, seconds before it may repeat, which switch in settings turns it off)
+    EVENTS = {"batterycritical": (CRITICAL, 600, "battery"), "batterylow": (WARNING, 1200, "battery"), "charging": (INFO, 900, "battery"), "batteryfull": (INFO, 7200, "battery"),
+              "networklost": (INFO, 300, "network"), "networkback": (INFO, 300, "network"), "usb": (INFO, 5, "drives"), "usbremoved": (CASUAL, 60, "drives"),
+              "updateok": (INFO, 5, "updates"), "updatefail": (WARNING, 5, "updates"), "installok": (INFO, 5, "updates"), "disklow": (WARNING, 14400, "system"),
+              "memoryhigh": (WARNING, 1800, "system"), "uptime": (CASUAL, 86400, "system"), "wake": (CASUAL, 600, "time"), "latenight": (CASUAL, 10800, "time"),
+              "terminal": (CASUAL, 21600, "time"), "compiled": (CASUAL, 600, "system"), "error": (WARNING, 60, "system"), "idle": (CASUAL, 300, "time"), "drag": (CASUAL, 20, "time")}
+    SOUND = {"batterycritical": "critical", "batterylow": "battery-low", "networklost": "device-removed", "usb": "device-added", "usbremoved": "device-removed",
+             "updateok": "success", "installok": "success", "updatefail": "error", "disklow": "warning", "memoryhigh": "warning", "error": "error"}
+
+    def __init__(self):
+        super().__init__(application_id="org.karasuos.Karasu", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+        self.conf, self.ready, self.last, self.queue, self.fullscreen, self.writing = conf.load(), False, {}, [], False, 0
+
+    def do_command_line(self, line):
+        args = line.get_arguments()[1:]
+        fresh = not self.ready
+        if fresh:
+            self.build()
+        if args[:1] == ["--event"] and len(args) >= 2:
+            self.event(args[1])
+        elif "--background" in args:
+            if fresh:
+                self.login()
+        else:
+            if not self.conf["karasu"]["visible"]:
+                self.change("karasu", visible=True)
+                self.companion.show()
+            self.chat.hide() if self.chat.win.is_active() else self.chat.show()
+        return 0
+
+    def build(self):
+        self.ready = True
+        css = Gtk.CssProvider()
+        css.load_from_data(CSS.encode())
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+        self.brain = karasu.thinker()
+        self.companion = Companion(self)
+        self.bubble, self.chat, self.panel = Bubble(self), Chat(self), Panel(self)
+        self.wallpaper()
+        self.panel.configure()
+        if self.conf["karasu"]["visible"]:
+            self.companion.show()
+        conf.FILE.parent.mkdir(parents=True, exist_ok=True)
+        self.file = Gio.File.new_for_path(str(conf.FILE)).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
+        self.file.connect("changed", lambda *_: self.reload())
+        screen = Gdk.Screen.get_default()
+        for signal in ("size-changed", "monitors-changed", "composited-changed"):
+            screen.connect(signal, lambda _s: GLib.timeout_add(400, self.new_screen))
+        self.watch()
+        for seconds in (1, 2, 4, 7, 12, 20):
+            GLib.timeout_add_seconds(seconds, self.settle)
+
+    def settle(self):
+        """The window manager can move her or the panel while the desktop is still loading. Put them back.
+        Only their own drag handling may move them, so any other difference is a mistake."""
+        area = monitor().get_workarea()
+        area = (area.x, area.y, area.width, area.height, monitor().get_geometry().height)
+        if area != getattr(self, "area", area):
+            self.area = area
+            self.new_screen()
+            return False
+        self.area = area
+        for thing in (self.companion, self.panel):
+            if thing.win.get_visible() and not thing.drag and tuple(thing.win.get_position()) != tuple(thing.pos):
+                thing.place()
+        return False
+
+    def new_screen(self):
+        self.wallpaper()
+        self.companion.configure()
+        self.panel.configure()
+        self.chat.resize()
+        self.chat.place()
+        return False
+
+    def reload(self):
+        if time.monotonic() - self.writing < .4:
+            return
+        new = conf.load()
+        if new != self.conf:
+            old, self.conf = self.conf, new
+            if new["karasu"] != old["karasu"]:
+                self.companion.configure()
+                if not new["karasu"]["visible"]:
+                    self.companion.hide()
+                if new["karasu"]["visible"]:
+                    if not old["karasu"]["visible"]:
+                        self.play("karasu-appear")
+                    self.companion.show()
+            if new["panel"] != old["panel"] or new["desktop"] != old["desktop"]:
+                self.panel.configure()
+            if new["desktop"] != old["desktop"]:
+                self.wallpaper()
+
+    def change(self, part, **new):
+        self.conf = conf.load()
+        self.conf[part].update(new)
+        self.writing = time.monotonic()
+        conf.save(self.conf)
+        if part == "panel":
+            self.panel.configure()
+
+    # The desktop itself
+    def icons(self):
+        return self.conf["desktop"]["icons"] and not self.conf["desktop"]["clean"]
+
+    def wallpaper(self):
+        """Use the cut of the default wallpaper that fits this screen, so Karasu is never cropped."""
+        d = self.conf["desktop"]
+        if d["wallpaper"] != "auto":
+            return
+        display = Gdk.Display.get_default()
+        for i in range(display.get_n_monitors()):
+            m = display.get_monitor(i)
+            g = m.get_geometry()
+            shape = g.width / max(1, g.height)
+            best = min((("classic", 4 / 3), ("16x10", 1.6), ("wide", 16 / 9)), key=lambda x: abs(x[1] - shape))[0]
+            f = conf.SHARE.parent / f"backgrounds/karasuos/karasu-{best}.jpg"
+            if f.exists():
+                for space in ("workspace0", "workspace1", "workspace2", "workspace3"):
+                    path = f"/backdrop/screen0/monitor{m.get_model() or i}/{space}"
+                    start(["xfconf-query", "-c", "xfce4-desktop", "-p", f"{path}/last-image", "-n", "-t", "string", "-s", str(f)])
+
+    # Speaking up
+    def play(self, name):
+        s = self.conf["sound"]
+        if s["on"] and s["events"].get(name, True) and s["volume"] > 0 and (not self.fullscreen or name in ("critical", "battery-low")):
+            start(["karasu-sound", name])
+
+    def quiet_time(self):
+        k, h = self.conf["karasu"], datetime.datetime.now().hour
+        a, b = k["quiet_from"], k["quiet_to"]
+        return k["quiet_hours"] and (a <= h < b if a < b else h >= a or h < b)
+
+    def may(self, level):
+        """Is this worth interrupting for, given the person's choices?"""
+        k = self.conf["karasu"]
+        if self.fullscreen and k["hide_fullscreen"]:
+            return level == CRITICAL
+        if self.quiet_time() or k["profile"] == "quiet":
+            return level >= WARNING
+        if level == CASUAL:
+            return k["casual"] and k["chatter"] > 0 and k["profile"] != "professional"
+        return True
+
+    def event(self, kind, **fill):
+        level, wait, switch = self.EVENTS.get(kind, (None, 0, ""))
+        now = time.monotonic()
+        if level is None or not self.conf["karasu"]["react"].get(switch, True) or now - self.last.get(kind, -1e9) < wait:
+            return
+        self.last[kind] = now
+        if kind in self.SOUND and (not self.quiet_time() or level == CRITICAL):
+            self.play(self.SOUND[kind])
+        if not self.may(level):
+            return
+        if not self.conf["karasu"]["visible"]:
+            if level >= WARNING:
+                n = Gio.Notification.new("KarasuOS")
+                n.set_body(self.brain.line(kind, **fill)[0])
+                self.send_notification(kind, n)
+            return
+        if self.bubble.win.get_visible() and level <= self.bubble.level:
+            self.queue = [q for q in self.queue if q[0] != kind] + [(kind, level, fill, now)]
+            self.queue = sorted(self.queue, key=lambda q: -q[1])[:3]
+            return
+        self.say_line(kind, level, **fill)
+
+    def next_event(self):
+        now = time.monotonic()
+        self.queue = [q for q in self.queue if now - q[3] < 90]
+        if self.queue:
+            kind, level, fill, _ = self.queue.pop(0)
+            GLib.timeout_add(900, lambda: self.say_line(kind, level, **fill) and False)
+
+    def say_line(self, category, level=INFO, choices=(), **fill):
+        if level == CASUAL and not self.may(CASUAL) or not self.companion.win.get_visible() and level < CRITICAL:
+            return
+        text, face = self.brain.line(category, **fill)
+        if level == CRITICAL:
+            self.companion.show("fullscreen")
+        self.bubble.say(text, face, choices, essential=level == CRITICAL, level=level)
+        self.brain.save()
+
+    def clicked(self, times):
+        if self.chat.win.get_visible():
+            self.companion.do("hop")
+            return
+        self.play("karasu-poke")
+        if times in (4, 6):
+            return self.say_line("pokes", INFO)
+        if times >= 8:
+            return self.say_line("pokesmore", INFO)
+        if times > 1:
+            return self.companion.do("hop")
+        if self.bubble.win.get_visible():
+            return self.bubble.click()
+        professional = self.conf["karasu"]["profile"] in ("professional", "quiet")
+        text, face = ("Yes?", "idle") if professional else self.brain.hello()
+        self.bubble.say(text, face, [("What can you do?", "help"), ("Tell me something", "fun fact")])
+        self.brain.save()
+
+    def chosen(self, said):
+        """A suggestion was clicked, in the bubble or in the conversation."""
+        label = next((a for cat, a in [(f"/{c}", n) for c, n in self.brain.registry.categories] if cat == said), said)
+        label = re.sub(r"^(note|learn) (\d-)?", "", label).capitalize()
+        short = not self.chat.win.get_visible() and said in ("fun fact", "joke", "another joke")
+        if short:
+            r = karasu.offline_reply(said)
+            return self.bubble.say(r.text, r.face, r.choices)
+        if not self.chat.win.get_visible():
+            self.chat.show()
+        self.chat.ask(said, label)
+
+    def has_ai(self):
+        return self.conf["karasu"]["use_ai"] and (karasu.CONF / "config.ini").exists()
+
+    def act(self, action):
+        """Do one of the few things she is allowed to do."""
+        k = self.conf["karasu"]
+        if action == "hide":
+            GLib.timeout_add(1200, lambda: (self.change("karasu", visible=False), self.chat.hide(), self.companion.hide()) and False)
+        elif action == "quiet":
+            self.change("karasu", profile="quiet")
+        elif action in ("size-up", "size-down"):
+            self.change("karasu", height=min(400, max(80, round(k["height"] * (1.15 if action == "size-up" else .87)))))
+            self.companion.configure()
+            self.chat.place()
+        elif action in brain.LAUNCH:
+            if action == "screenshot":
+                self.chat.hide()
+            ok = start(brain.LAUNCH[action])
+            if action == "trash" and ok:
+                self.play("trash")
+            if not ok:
+                self.chat.speak("That program isn't installed, or it wouldn't start.", "shocked")
+        return False
+
+    # Watching the computer, by events wherever the system offers them
+    def login(self):
+        self.play("login")
+        b, gone = self.brain, time.time() - (self.brain.seen or time.time())
+        kind = "firstlogin" if not b.first else "returning" if gone > 3 * 86400 else "startup"
+        first = [("Show me around", "help"), ("Personalize", "open settings")] if kind == "firstlogin" else ()
+        if kind == "firstlogin" or self.may(CASUAL) and random.random() < .75:
+            GLib.timeout_add(2500, lambda: self.say_line(kind, INFO, first) and False)
+        b.save()
+
+    def watch(self):
+        self.power()
+        GLib.timeout_add_seconds(60, self.minute)
+        net = Gio.NetworkMonitor.get_default()
+        self.online = net.get_network_available()
+        net.connect("network-changed", lambda _n, up: GLib.timeout_add(4000, self.network))
+        self.volumes = Gio.VolumeMonitor.get()
+        self.volumes.connect("volume-added", lambda _m, v: v.get_drive() and v.get_drive().is_removable() and self.event("usb", name=v.get_name()))
+        self.volumes.connect("drive-disconnected", lambda _m, d: d.is_removable() and self.event("usbremoved"))
+        try:
+            bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+            bus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Manager", "PrepareForSleep", "/org/freedesktop/login1", None,
+                                 Gio.DBusSignalFlags.NONE, lambda *a: a[5].unpack()[0] or self.event("wake"))
+            bus.signal_subscribe("org.freedesktop.UPower", "org.freedesktop.DBus.Properties", "PropertiesChanged", None, None,
+                                 Gio.DBusSignalFlags.NONE, lambda *_: self.power())
+            self.bus = bus
+        except GLib.Error:
+            pass
+        if Wnck:
+            screen = Wnck.Screen.get_default()
+            screen.connect("active-window-changed", lambda s, _o: self.active(s))
+            screen.connect("window-opened", lambda _s, w: w.get_class_group_name() == "Xfce4-terminal" and time.monotonic() - self.companion.born > 60 and random.random() < .3 and self.event("terminal"))
+            self.active(screen)
+
+    def active(self, screen):
+        w = screen.get_active_window()
+        if getattr(self, "watched", None):
+            try:
+                self.watched[0].disconnect(self.watched[1])
+            except TypeError:
+                pass
+        self.watched = (w, w.connect("state-changed", lambda *_: self.full(w.is_fullscreen()))) if w else None
+        self.full(bool(w and w.is_fullscreen()))
+
+    def full(self, on):
+        if on != self.fullscreen:
+            self.fullscreen = on
+            if self.conf["karasu"]["hide_fullscreen"]:
+                (self.companion.hide if on else self.companion.show)("fullscreen")
+                (self.panel.hide if on else self.panel.show)("fullscreen")
+
+    def network(self):
+        up = Gio.NetworkMonitor.get_default().get_network_available()
+        if up != self.online:
+            self.online = up
+            self.event("networkback" if up else "networklost")
+        return False
+
+    def power(self):
+        b, old = machine.battery(), getattr(self, "charge", None)
+        self.charge = b
+        if not b:
+            return
+        level, state = b
+        if state == "discharging":
+            if level <= 7:
+                self.event("batterycritical", battery=level)
+            elif level <= 18:
+                self.event("batterylow", battery=level)
+        elif old and old[1] == "discharging" and state == "charging":
+            for k in ("batterycritical", "batterylow"):
+                self.last.pop(k, None)
+            if old[0] <= 25:
+                self.event("charging")
+
+    def minute(self):
+        """Once a minute: the few things no event reports."""
+        self.settle()
+        if not hasattr(self, "bus"):
+            self.power()
+        self.full_minutes = getattr(self, "full_minutes", 0)
+        m, d, u = machine.memory(), machine.disk(), machine.uptime() or 0
+        self.full_minutes = self.full_minutes + 1 if m and m[0] / m[1] > .92 else 0
+        if self.full_minutes >= 2:
+            self.event("memoryhigh")
+        if d and d[0] < max(1e9, d[1] * .05):
+            self.event("disklow", free=machine.size(d[0]))
+        if u > 7 * 86400:
+            self.event("uptime", days=int(u // 86400))
+        k = self.conf["karasu"]
+        often = {"standard": 1 / 50, "companion": 1 / 18, "chaotic": 1 / 11}.get(k["profile"], 0) * k["chatter"]
+        if self.may(CASUAL) and not self.chat.win.get_visible() and not self.bubble.win.get_visible():
+            part, roll = brain.part_of_day(), random.random()
+            if roll < often:
+                self.event("latenight" if part == "latenight" and random.random() < .4 else "idle")
+            elif roll < often + .02:
+                mood = self.brain.mood.now()[0]
+                self.companion.set_face(brain.MOOD_FACE.get(mood, "sleepy" if part == "latenight" else "idle"), 6)
+            elif roll < often + .3:
+                self.companion.do("look")
+        return True
+
+    # Menus
+    def make_menu(self, items):
+        menu = Gtk.Menu()
+        for i in items:
+            if i is None:
+                menu.append(Gtk.SeparatorMenuItem())
+                continue
+            label, action, *check = i
+            m = Gtk.CheckMenuItem(label=label, active=check[0], draw_as_radio=len(check) > 1) if check else Gtk.MenuItem(label=label)
+            m.connect("activate", lambda _m, a=action: a())
+            menu.append(m)
+        menu.show_all()
+        self.open_menu = menu
+        return menu
+
+    def menu(self):
+        k, s = self.conf["karasu"], self.conf["sound"]
+        names = {"quiet": "Quiet", "standard": "Standard", "companion": "Companion", "chaotic": "Chaotic", "professional": "Professional"}
+        return self.make_menu([("Talk", self.chat.show), ("What can you do?", lambda: self.chosen("help")), None]
+                              + [(n, lambda p=p: self.change("karasu", profile=p), k["profile"] == p, True) for p, n in names.items()]
+                              + [None, ("Casual chat", lambda: self.change("karasu", casual=not k["casual"]), k["casual"]),
+                                 ("Sounds", lambda: self.change("sound", on=not s["on"]), s["on"]),
+                                 ("Back to her corner", lambda: (self.change("karasu", x=None, y=None), self.companion.place())), None,
+                                 ("Settings", lambda: start(["karasu-settings", "karasu"])), ("Hide Karasu", lambda: (self.change("karasu", visible=False), self.companion.hide()))])
+
+    def panel_menu(self):
+        p = self.conf["panel"]
+        return self.make_menu([(n, lambda m=m: self.change("panel", mode=m), p["mode"] == m, True) for m, n in (("compact", "Compact"), ("standard", "Standard"), ("advanced", "Advanced"))]
+                              + [None, ("Lock in place", lambda: self.change("panel", locked=not p["locked"]), p["locked"]),
+                                 ("Settings", lambda: start(["karasu-settings", "panel"])), ("Hide", lambda: self.change("panel", mode="off"))])
+
+
+if __name__ == "__main__":
+    GLib.set_prgname("karasu-desktop")
+    sys.exit(App().run(sys.argv))

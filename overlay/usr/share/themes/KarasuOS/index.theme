@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=KarasuOS
+Comment=Near-black, purple and lavender
+
+[X-GNOME-Metatheme]
+GtkTheme=KarasuOS
+MetacityTheme=KarasuOS
+IconTheme=Papirus-Dark

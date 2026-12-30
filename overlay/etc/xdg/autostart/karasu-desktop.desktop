@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Karasu
+Comment=Karasu and the status panel
+Exec=karasu-companion
+Icon=/usr/share/karasuos/icons/karasu.png
+OnlyShowIn=XFCE;

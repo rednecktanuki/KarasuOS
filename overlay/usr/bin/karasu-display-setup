@@ -1,0 +1,18 @@
+#!/bin/sh
+# Runs before the login screen: keeps the blue background, and picks the
+# wallpaper cut that fits this screen.
+pics=/usr/share/backgrounds/karasuos
+hsetroot -cover /usr/share/plymouth/themes/karasuos/background.png 2>/dev/null
+cut=wide
+for c in /sys/class/drm/card*-*; do
+	[ "$(cat "$c/status" 2>/dev/null)" = connected ] || continue
+	mode=$(head -n1 "$c/modes")
+	w=${mode%%x*} h=${mode#*x} h=${h%%[!0-9]*}
+	[ "${w:-0}" -gt 0 ] && [ "${h:-0}" -gt 0 ] || continue
+	shape=$((w * 100 / h))
+	if [ "$shape" -lt 147 ]; then cut=classic; elif [ "$shape" -lt 169 ]; then cut=16x10; fi
+	break
+done
+mkdir -p /run/karasuos
+ln -sf "$pics/karasu-$cut.jpg" /run/karasuos/login.jpg
+exit 0

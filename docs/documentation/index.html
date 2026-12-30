@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation - KarasuOS</title>
+<meta name="description" content="KarasuOS documentation: the live session, updates, installing software, personalizing the desktop, using Karasu offline or with your own AI, troubleshooting and recovery.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self' 'sha256-IEbM8OeQiCIRDq24QwlYjOjYYVowrMVdYLOw/rXhzvc='; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="canonical" href="https://rednecktanuki.github.io/KarasuOS/documentation/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="KarasuOS"><meta property="og:title" content="Documentation - KarasuOS">
+<meta property="og:description" content="KarasuOS documentation: the live session, updates, installing software, personalizing the desktop, using Karasu offline or with your own AI, troubleshooting and recovery."><meta property="og:url" content="https://rednecktanuki.github.io/KarasuOS/documentation/"><meta property="og:image" content="https://rednecktanuki.github.io/KarasuOS/assets/img/social.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Karasu-chan in front of a blue sea, with the words KarasuOS, make computing personal again">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#06206e">
+<link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml"><link rel="icon" href="../assets/img/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="../assets/img/icon-180.png">
+<link rel="preload" href="../assets/fonts/nunito-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/style.css?v=336e779b">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Documentation - KarasuOS", "url": "https://rednecktanuki.github.io/KarasuOS/documentation/", "description": "KarasuOS documentation: the live session, updates, installing software, personalizing the desktop, using Karasu offline or with your own AI, troubleshooting and recovery.", "isPartOf": {"@type": "WebSite", "name": "KarasuOS", "url": "https://rednecktanuki.github.io/KarasuOS/"}}</script>
+<script src="../assets/karasu.js?v=336e779b" defer></script>
+</head>
+<body class="inner" data-root="../" data-page="documentation">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar"><div class="wrap">
+<a class="brand" href="../"><img src="../assets/img/logo.svg" alt="" width="44" height="44">KarasuOS</a>
+<nav aria-label="Main" class="wide"><ul><li><a href="../">Home</a></li><li><a href="../download/">Download</a></li><li><a href="../discover/">Discover</a></li><li><a href="../documentation/" aria-current=page>Documentation</a></li><li><a href="../community/">Community</a></li><li><a href="../about/">About</a></li></ul></nav>
+<details class="menu"><summary>Menu</summary><nav aria-label="Main, small screen"><ul><li><a href="../">Home</a></li><li><a href="../download/">Download</a></li><li><a href="../discover/">Discover</a></li><li><a href="../documentation/" aria-current=page>Documentation</a></li><li><a href="../community/">Community</a></li><li><a href="../about/">About</a></li></ul></nav></details>
+</div></header>
+<main id="main">
+<div class="band"><div class="wrap"><h1>Documentation</h1><p>Using, changing and repairing KarasuOS.</p></div></div><div class="sheet"><div class="wrap">
+<ul class="toc"><li><a href="../installation/">Installing KarasuOS</a></li><li><a href="#live">The live session</a></li><li><a href="#update">Updating</a></li><li><a href="#software">Adding and removing software</a></li><li><a href="#personalize">Personalizing the desktop</a></li><li><a href="#karasu">Using Karasu</a></li><li><a href="#ai">Connecting your own AI</a></li><li><a href="#packs">Your own pictures and lines</a></li><li><a href="#shortcuts">Screenshots and shortcuts</a></li><li><a href="#hardware">Hardware</a></li><li><a href="#trouble">Troubleshooting</a></li><li><a href="#recovery">Recovery</a></li></ul>
+<h2 id="live">The live session</h2><p>The USB drive runs the whole system from memory. Use it to try KarasuOS, check your hardware, or rescue files from another system. It forgets everything when you shut down. The login is <code>karasuos</code>, password <code>karasuos</code>.</p>
+<h2 id="update">Updating</h2><pre tabindex="0"><code>karasu-update</code></pre><p>It shows what will change and asks first. If the connection drops, run it again and it carries on. Restart after a kernel update. To clear out old kernels:</p><pre tabindex="0"><code>vkpurge list
+sudo vkpurge rm all</code></pre><p>The kernel in use is kept.</p>
+<h2 id="software">Adding and removing software</h2><p>KarasuOS uses Void Linux packages and the <code>xbps</code> tools.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Package commands"><table><thead><tr><th scope="col">To do this</th><th scope="col">Type this</th></tr></thead><tbody><tr><td>Search</td><td><code>xbps-query -Rs word</code></td></tr><tr><td>Install</td><td><code>sudo xbps-install -S name</code></td></tr><tr><td>Remove, with what only it needed</td><td><code>sudo xbps-remove -R name</code></td></tr><tr><td>Clear old downloads</td><td><code>sudo xbps-remove -Oo</code></td></tr></tbody></table></div>
+<h2 id="personalize">Personalizing the desktop</h2><p>Open KarasuOS Settings from the menu. It has pages for Karasu, the desktop, the taskbar, the status panel and sounds. Changes apply as you make them. On the About page you can save everything to a file, load it, or restore the defaults.</p>
+<a class="shot " href="../assets/img/shot-personalize.webp"><img src="../assets/img/shot-personalize-720.webp" srcset="../assets/img/shot-personalize-720.webp 720w, ../assets/img/shot-personalize.webp 1366w" sizes="(max-width: 720px) 94vw, 720px" width="1366" height="768" alt="The Desktop page in KarasuOS Settings" loading=lazy decoding="async"></a>
+<p>Fonts, icon themes and window keys are in Xfce's own Settings.</p>
+<h2 id="karasu">Using Karasu</h2><ul><li><strong>Click her</strong> for a quick word.</li><li><strong>Click her taskbar button</strong> for a conversation.</li><li><strong>Drag her</strong> to move her.</li><li><strong>Right-click her</strong> for her mood, settings, or to hide her.</li></ul>
+<p>She's in the terminal too:</p><pre tabindex="0"><code>karasu                     talk to her
+karasu checkup             how the computer is doing
+karasu learn               the security lessons
+karasu mood professional   quiet, standard, companion, chaotic, professional</code></pre>
+<p>She steps aside during full-screen games and video.</p>
+<h2 id="ai">Connecting your own AI</h2><p>Her built-in answers need no AI. For open conversation she can use a model that runs on another computer you own, through a server that speaks the OpenAI chat format, such as llama.cpp's <code>llama-server</code>.</p><pre tabindex="0"><code>karasu setup
+karasu status</code></pre><p>Setup asks for the address and key. What you type then goes to that address and nowhere else, so keep it on your own network. Use a key, and don't open the port to the internet.</p>
+<h2 id="packs">Your own pictures and lines</h2><p>Pictures go in <code>~/.config/karasu/packs/</code>: one folder per pack, with one picture per expression and a <code>pack.json</code>. Copy <code>/usr/share/karasuos/packs/karasu-classic</code> to start from hers.</p><p>Lines go in <code>~/.config/karasu/dialogue/</code> as text files, one line each, under a heading such as <code>[greeting]</code>. The file <code>/usr/share/karasuos/dialogue/README</code> explains the extras.</p>
+<h2 id="shortcuts">Screenshots and shortcuts</h2><p><kbd>Print Screen</kbd> asks what to capture. Add <kbd>Alt</kbd> for the current window, or <kbd>Shift</kbd> to choose an area.</p>
+<h2 id="hardware">Hardware</h2><p>We build KarasuOS for small laptops with Intel processors and 4 GB of memory. Realtek and Intel Wi-Fi firmware is included. To save space, firmware for AMD and Nvidia graphics and Broadcom Wi-Fi is not, so computers with those may start with basic graphics or no Wi-Fi. If you try it on something, <a href="../community/">tell us how it went</a>.</p>
+<h2 id="trouble">Troubleshooting</h2>
+<details class="q"><summary>Wi-Fi doesn't work</summary><p>Click the network icon in the taskbar, or type <code>nmtui</code>. If no card is found, <code>sudo dmesg | grep -i firmware</code> shows whether firmware is missing.</p></details>
+<details class="q"><summary>There's no sound</summary><p>Click the speaker icon, then try logging out and in, which restarts the sound system. <code>wpctl status</code> lists your speakers. A virtual machine often has no sound card at all.</p></details>
+<details class="q"><summary>The computer is slow or full</summary><p>Ask Karasu "why is my computer slow". <code>df -h /</code> shows free disk space, and <code>top</code> shows what's using memory. Usually it's browser tabs.</p></details>
+<details class="q"><summary>Karasu has disappeared</summary><p>Open KarasuOS Settings, then Karasu, and tick Show Karasu.</p></details>
+<h2 id="recovery">Recovery</h2><ul><li><strong>The loading screen hangs.</strong> Press <kbd>Esc</kbd> to see the messages behind it.</li><li><strong>No desktop.</strong> Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F2</kbd> for a text login.</li><li><strong>The settings are a mess.</strong> KarasuOS Settings, About, Restore defaults.</li><li><strong>It won't start at all.</strong> Start from the USB drive and copy your files off before trying repairs.</li></ul>
+<p>Void Linux's own <a href="https://docs.voidlinux.org/">handbook</a> covers the system underneath.</p>
+</div></div>
+
+</main>
+<footer><div class="wrap"><div class="cols"><div><h2>Get it</h2><ul><li><a href="../download/">Download</a></li><li><a href="../installation/">Installation</a></li><li><a href="../documentation/" aria-current=page>Documentation</a></li><li><a href="../security/">Security</a></li></ul></div><div><h2>Look around</h2><ul><li><a href="../discover/">Discover</a></li><li><a href="../screenshots/">Screenshots</a></li><li><a href="../preview/">Desktop preview</a></li><li><a href="../karasu/">Meet Karasu</a></li></ul></div><div><h2>The project</h2><ul><li><a href="../development/">Development</a></li><li><a href="../community/">Community</a></li><li><a href="../about/">About</a></li></ul></div><div><h2>Small print</h2><ul><li><a href="../legal/">Legal</a></li><li><a href="../privacy/">Privacy</a></li><li><a href="../legal/#attribution">Attribution</a></li></ul></div></div>
+<p>KarasuOS is an independent project by The Karasu Project. It is built from Void Linux packages and is not part of, or endorsed by, the Void Linux project. Linux&reg; is a registered trademark of Linus Torvalds.</p></div></footer>
+</body>
+</html>

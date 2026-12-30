@@ -1,0 +1,11 @@
+#!/bin/sh
+# Keeps Karasu running. If she crashes she comes back quietly, at most five times.
+trap 'kill "$pet" 2>/dev/null; exit 0' TERM INT HUP
+n=0
+karasu-desktop --background & pet=$!
+while ! wait "$pet"; do
+	n=$((n + 1))
+	[ "$n" -le 5 ] && [ -n "$DISPLAY" ] || exit 1
+	sleep 3
+	karasu-desktop --background & pet=$!
+done

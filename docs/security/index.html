@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security - KarasuOS</title>
+<meta name="description" content="KarasuOS security: how to report a vulnerability privately, the built-in protections, the checks each image must pass, and the limits you should know about.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self' 'sha256-sTBoVdz0QWqyUn/hnu8jOgsqJbi4XbuQyrxaY0RiSpE='; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="canonical" href="https://rednecktanuki.github.io/KarasuOS/security/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="KarasuOS"><meta property="og:title" content="Security - KarasuOS">
+<meta property="og:description" content="KarasuOS security: how to report a vulnerability privately, the built-in protections, the checks each image must pass, and the limits you should know about."><meta property="og:url" content="https://rednecktanuki.github.io/KarasuOS/security/"><meta property="og:image" content="https://rednecktanuki.github.io/KarasuOS/assets/img/social.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Karasu-chan in front of a blue sea, with the words KarasuOS, make computing personal again">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#06206e">
+<link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml"><link rel="icon" href="../assets/img/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="../assets/img/icon-180.png">
+<link rel="preload" href="../assets/fonts/nunito-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/style.css?v=336e779b">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Security - KarasuOS", "url": "https://rednecktanuki.github.io/KarasuOS/security/", "description": "KarasuOS security: how to report a vulnerability privately, the built-in protections, the checks each image must pass, and the limits you should know about.", "isPartOf": {"@type": "WebSite", "name": "KarasuOS", "url": "https://rednecktanuki.github.io/KarasuOS/"}}</script>
+<script src="../assets/karasu.js?v=336e779b" defer></script>
+</head>
+<body class="inner" data-root="../" data-page="security">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar"><div class="wrap">
+<a class="brand" href="../"><img src="../assets/img/logo.svg" alt="" width="44" height="44">KarasuOS</a>
+<nav aria-label="Main" class="wide"><ul><li><a href="../">Home</a></li><li><a href="../download/">Download</a></li><li><a href="../discover/">Discover</a></li><li><a href="../documentation/">Documentation</a></li><li><a href="../community/">Community</a></li><li><a href="../about/">About</a></li></ul></nav>
+<details class="menu"><summary>Menu</summary><nav aria-label="Main, small screen"><ul><li><a href="../">Home</a></li><li><a href="../download/">Download</a></li><li><a href="../discover/">Discover</a></li><li><a href="../documentation/">Documentation</a></li><li><a href="../community/">Community</a></li><li><a href="../about/">About</a></li></ul></nav></details>
+</div></header>
+<main id="main">
+<div class="band"><div class="wrap"><h1>Security</h1><p>How KarasuOS protects you, and how to tell us when it doesn't.</p></div></div><div class="sheet"><div class="wrap">
+<h2 id="report">Report a problem privately</h2><p>Found a way to break into KarasuOS, or something on this site that shouldn't be public? Please don't open a public issue. Go to the <a href="https://github.com/rednecktanuki/KarasuOS/security">Security tab on GitHub</a> and choose Report a vulnerability.</p><p>Tell us the version, the steps, and what an attacker could do. This is a hobby project without a paid team, so we can't promise a reply time. We'll fix real problems before new features and credit you if you like.</p><p>Problems in Firefox, the Linux kernel or another program are best reported to the people who make it.</p>
+<div class="two gap"><div><h2>On from the start</h2><ul><li>A firewall that refuses incoming connections</li><li>AppArmor</li><li>A different hardware address for each Wi-Fi network</li><li>No remote login service</li><li>No password works for the administrator account in the live session</li></ul></div>
+<div><h2>Limits to know about</h2><ul><li>The installer can't encrypt your disk yet, so someone with your laptop can read it.</li><li>Secure Boot isn't supported.</li><li>The live login is public. Don't leave a live session unattended.</li><li>It's alpha software. Nobody outside the project has reviewed it.</li></ul></div></div>
+<h2 id="checks">Checks before an image is published</h2><p>A script looks through the finished system and stops the release if it finds any of these:</p>
+<ul><li>personal accounts, home folders or passwords</li><li>private keys, access tokens or SSH keys</li><li>saved Wi-Fi networks, shell history or browser data</li><li>email addresses or home network addresses in our own files</li><li>a machine ID that every copy would share</li><li>remote login services, or system files that anyone can change</li></ul>
+<p>Each release also gets a full package list, a software bill of materials, a SHA-256 checksum and a signature.</p>
+<h2>This website</h2><p>It's plain files, with no cookies, ads, trackers or outside scripts. A content security policy blocks anything else from loading.</p>
+</div></div>
+
+</main>
+<footer><div class="wrap"><div class="cols"><div><h2>Get it</h2><ul><li><a href="../download/">Download</a></li><li><a href="../installation/">Installation</a></li><li><a href="../documentation/">Documentation</a></li><li><a href="../security/" aria-current=page>Security</a></li></ul></div><div><h2>Look around</h2><ul><li><a href="../discover/">Discover</a></li><li><a href="../screenshots/">Screenshots</a></li><li><a href="../preview/">Desktop preview</a></li><li><a href="../karasu/">Meet Karasu</a></li></ul></div><div><h2>The project</h2><ul><li><a href="../development/">Development</a></li><li><a href="../community/">Community</a></li><li><a href="../about/">About</a></li></ul></div><div><h2>Small print</h2><ul><li><a href="../legal/">Legal</a></li><li><a href="../privacy/">Privacy</a></li><li><a href="../legal/#attribution">Attribution</a></li></ul></div></div>
+<p>KarasuOS is an independent project by The Karasu Project. It is built from Void Linux packages and is not part of, or endorsed by, the Void Linux project. Linux&reg; is a registered trademark of Linus Torvalds.</p></div></footer>
+</body>
+</html>

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Print Screen: the usual screenshot window, or straight to a region with -r or a window with -w.
+xfce4-screenshooter "$@" && karasu-sound screenshot

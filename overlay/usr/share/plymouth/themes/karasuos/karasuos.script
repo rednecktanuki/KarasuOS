@@ -1,0 +1,76 @@
+# The same picture is used for starting, restarting and shutting down.
+# It shows only that work is going on. Press Esc to see the real messages.
+W = Window.GetWidth();
+H = Window.GetHeight();
+Window.SetBackgroundTopColor(0.03, 0.05, 0.14);
+Window.SetBackgroundBottomColor(0.04, 0.07, 0.19);
+
+fun place(sprite, image, y, z) {
+    sprite.SetX(Window.GetX() + W / 2 - image.GetWidth() / 2);
+    sprite.SetY(Window.GetY() + H * y - image.GetHeight() / 2);
+    sprite.SetZ(z);
+}
+
+bg.image = Image("background.png").Scale(W, H);
+bg.sprite = Sprite(bg.image);
+bg.sprite.SetPosition(Window.GetX(), Window.GetY(), -100);
+orb.image = Image("orb.png");
+orb.sprite = Sprite(orb.image);
+place(orb.sprite, orb.image, 0.36, 10);
+word.image = Image("wordmark.png");
+word.sprite = Sprite(word.image);
+place(word.sprite, word.image, 0.56, 10);
+
+FRAMES = 30;
+for (i = 0; i < FRAMES; i++) ring[i] = Image("ring-" + i + ".png");
+light = Sprite(ring[0]);
+place(light, ring[0], 0.36, 20);
+light.SetOpacity(0);
+tick = 0;
+
+fun refresh() {
+    tick++;
+    # 50 refreshes a second. A new picture every second one: a turn takes 1.2 s.
+    if (tick % 2 == 0) light.SetImage(ring[Math.Int(tick / 2) % FRAMES]);
+    if (tick <= 25) light.SetOpacity(tick / 25);
+}
+Plymouth.SetRefreshFunction(refresh);
+
+note = Sprite();
+fun message(text) {
+    image = Image.Text(text, 0.72, 0.80, 0.95);
+    note.SetImage(image);
+    place(note, image, 0.84, 30);
+    note.SetOpacity(1);
+}
+fun hide(text) { note.SetOpacity(0); }
+Plymouth.SetMessageFunction(message);
+Plymouth.SetHideMessageFunction(hide);
+
+# Passwords for encrypted disks
+fun password(prompt, bullets) {
+    if (!global.box) {
+        global.box.image = Image("entry.png");
+        global.box.sprite = Sprite(global.box.image);
+        global.dot = Image("bullet.png");
+    }
+    place(global.box.sprite, global.box.image, 0.70, 40);
+    global.box.sprite.SetOpacity(1);
+    message(prompt);
+    shown = bullets;
+    if (shown > 20) shown = 20;
+    for (i = 0; i < 20; i++) {
+        if (!global.dots[i]) global.dots[i] = Sprite(global.dot);
+        global.dots[i].SetPosition(global.box.sprite.GetX() + 18 + i * 14, global.box.sprite.GetY() + 17, 50);
+        if (i < shown) global.dots[i].SetOpacity(1); else global.dots[i].SetOpacity(0);
+    }
+}
+fun normal() {
+    if (global.box) {
+        global.box.sprite.SetOpacity(0);
+        for (i = 0; i < 20; i++) if (global.dots[i]) global.dots[i].SetOpacity(0);
+        note.SetOpacity(0);
+    }
+}
+Plymouth.SetDisplayPasswordFunction(password);
+Plymouth.SetDisplayNormalFunction(normal);

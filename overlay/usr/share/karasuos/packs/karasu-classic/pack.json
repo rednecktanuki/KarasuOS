@@ -1,0 +1,21 @@
+{
+  "name": "Karasu, classic",
+  "about": "Track jacket and glasses. Twelve expressions.",
+  "size": [384, 465],
+  "feet": [193, 459],
+  "body": [17, 367],
+  "expressions": {
+    "idle":        {"file": "idle.png",        "move": "none"},
+    "speaking":    {"file": "speaking.png",    "move": "talk"},
+    "giggling":    {"file": "giggling.png",    "move": "double"},
+    "annoyed":     {"file": "annoyed.png",     "move": "shake"},
+    "sleepy":      {"file": "sleepy.png",      "move": "sink"},
+    "shocked":     {"file": "shocked.png",     "move": "jump"},
+    "embarrassed": {"file": "embarrassed.png", "move": "dip"},
+    "triumphant":  {"file": "triumphant.png",  "move": "hop"},
+    "angry":       {"file": "angry.png",       "move": "stomp"},
+    "crying":      {"file": "crying.png",      "move": "tremble"},
+    "suspicious":  {"file": "suspicious.png",  "move": "tilt"},
+    "excited":     {"file": "excited.png",     "move": "double"}
+  }
+}

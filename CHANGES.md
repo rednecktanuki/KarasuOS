@@ -1,0 +1,76 @@
+# RavenOS became KarasuOS in 0.4.0. Older entries keep the old name.
+
+## 0.4.0
+- New name: KarasuOS. New logo, two panes of glass, inside the same orb
+- New default wallpaper without ravens or radio dishes, plus a sea and a midnight one
+- The live user is karasuos, password karasuos. root is locked, and neither can sign in remotely
+- /etc/os-release says KarasuOS, based on Void Linux
+- The installer asks for your own account and won't go on without it, refuses the public password, and removes the live login, keys and IDs
+- Fixed: an installed system tried to sign in the removed live user by itself
+- Fixed: every copy of the image shared one machine ID
+- Fixed: the text login showed Void's old user name and password
+- Readable colors in the installer
+- Each build lists its packages and licenses, and stops if private data got in
+- The live clock shows UTC in public builds
+- Karasu's default personality is a friend. Your own version can go in private/personality.txt
+
+## 0.3.2 (never built, included in 0.4.0)
+- When her AI fails on the main PC, Karasu says why
+- Karasu AI for Windows: uses less memory, tests a real answer before saying she is awake, and switches to the processor if the graphics chip runs out
+
+## 0.3.1
+- Karasu's voice rewritten: casual, dry, more like a close friend
+- Laptop readings only reach the AI when the question is about the laptop, so small talk stays small talk
+- About twenty new lines of her own in the same voice
+- She and the status panel go back to their places if the desktop moves them while it loads
+
+## 0.3.0
+- New boot menu, loading screen, shutdown screen, login screen and lock screen, in midnight blue glass
+- A new RavenOS logo: a glass orb
+- The live user is geek, password ravenos
+- Karasu is 22% smaller, stands in the bottom left corner, and has twelve expressions with their own movements
+- Clicks pass through the see-through parts of her, and she never takes the keyboard
+- A small speech bubble for quick lines, and a separate conversation window
+- She understands plain questions with no AI: 65 commands, spelling mistakes included, answered from real readings
+- 348 lines in editable text files, five personality profiles, and moods that fade
+- She can mention the battery, network, drives, updates, memory and disk, with limits so she doesn't nag
+- She hides during full screen programs, and comes back if she crashes
+- Status panel: compact, standard and advanced, movable and resizable
+- RavenOS Settings for all of this, with save, load and restore defaults
+- Disk partitions no longer clutter the desktop, and icons stay off the wallpaper's Karasu
+- The wallpaper is cut to fit 4:3, 16:10 and 16:9 screens
+- 14 new sounds with volume and separate switches
+
+## 0.2.1
+- Finds nmap, which Void keeps in its separate nonfree folder
+
+## 0.2.0
+- Karasu lives on the desktop: click her to talk, drag her to move her, right-click for mood, sounds and hiding
+- She bounces and moves her mouth while she talks, giggles, gets annoyed, and dozes off when ignored
+- Status panel on the desktop: clock, date, battery, processor, memory, disk and network speed
+- See-through taskbar that hides until the mouse touches the bottom edge
+- Desktop icons, and a purple box when you drag to select
+- Purple cursor, and three original sounds
+- Karasu greets each new terminal (stop her with: touch ~/.hush-karasu)
+- Print Screen works
+- Geany, gcc, gdb, make, git and pip
+- Small security toolbox with eight lessons: karasu learn
+
+# 0.1.2
+- Karasu's AI replies appear word by word.
+- She no longer shows her planning.
+- Follow-up questions are answered sooner.
+
+# 0.1.1
+- The desktop starts in Hyper-V without editing the boot menu.
+- The menu button shows the raven. Karasu has her own taskbar button.
+- Karasu understands plain questions and typos, chats offline, checks the
+  laptop, remembers facts you give her, and has three moods.
+- Her AI instructions are rewritten: better troubleshooting, stronger voice.
+- New help pages: sound, look, files, security.
+- RavenOS boot background, computer name and welcome text.
+- The live image shows Pacific time instead of UTC.
+- Smaller image: unused graphics drivers and firmware left out.
+
+# 0.1.0
+- First image.

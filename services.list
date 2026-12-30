@@ -1,0 +1,6 @@
+dbus
+polkitd
+NetworkManager
+lightdm
+chronyd
+acpid

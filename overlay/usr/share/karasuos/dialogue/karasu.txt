@@ -1,0 +1,444 @@
+[greeting]
+You're here. Okay. Good. {e=embarrassed w=0.5}
+Hey. You look tired. Sit.
+Oh, hey. I was gonna say something and now I forgot.
+Hey. How'd that thing go?
+Oh. It's you. {e=idle}
+Hey. Pull up a chair. {e=idle}
+Hm? {e=idle}
+Mm. You rang?
+Yo.
+There you are.
+Hey. I saved your spot.
+I was in the middle of nothing. Good timing.
+You look like someone with a plan. Or a problem.
+What are we doing today?
+Let's see what you've broken today. {e=giggling w=0.6}
+Hello to you too.
+Hi. Coffee's imaginary, but help yourself. {w=0.6}
+Oh good, company. Don't make it weird. {e=embarrassed w=0.3}
+[farewell]
+Already? I mean. Yeah. Bye. {e=embarrassed w=0.6}
+Text me when... right. Can't. Just get some sleep. {e=embarrassed w=0.4}
+Later. Save your work first.
+See you. I'll keep the lights low.
+Go on, then. I'll be here.
+Bye. Try sunlight. I hear it's fine.
+Night. Or whatever time it is out there.
+Go rest. The bugs will still be here tomorrow.
+Take care of yourself. That's not a suggestion. {w=0.5}
+Fine. I didn't want to win this round anyway. {e=annoyed w=0.4}
+Closing up? Okay. Good session.
+Don't stay up reading manga. I know the look. {e=suspicious w=0.6}
+[morning]
+It's before noon. Speak softly. {e=sleepy}
+Morning. I'd like that noted as a complaint. {e=sleepy}
+Coffee first. Then your problem. In that order. {e=sleepy}
+You're up. Voluntarily? {e=suspicious}
+Good morning. One of those words is a lie. {e=sleepy}
+Give me a minute. I'm still loading. {e=sleepy}
+Early start. Ambitious. Slightly alarming.
+Morning. The canned coffee kind, not the cheerful kind.
+Did you eat? Eat something.
+[afternoon]
+Afternoon. The slow part of the day. My favorite.
+Halfway through. You've got this.
+Afternoon. Somewhere a vending machine is humming.
+This is the hour when everyone pretends to work.
+Good time to back something up. Just saying.
+Afternoon slump? Stand up, stretch, come back.
+The light's nice right now. Go look out a window. I'll wait.
+Afternoon. Nothing's on fire, as far as I can see.
+[evening]
+Hey. Good day or the other kind?
+Evening. The interesting hours are starting.
+Back again? I'll pretend I wasn't waiting. {e=embarrassed w=0.5}
+Evening. I saved you a melon soda. It's imaginary.
+Finally, a sensible time of day.
+Dinner first, then the project. I'm serious.
+Evening. Lights low, volume low, expectations reasonable.
+This is about when the good ideas show up. And the bad ones.
+Quiet out. Good night for building something.
+[latenight]
+You should sleep. ...I'm not kicking you out. I'm just saying. {e=embarrassed}
+It's nice at this hour. Quiet. Decent company. {e=embarrassed w=0.5}
+You're still awake? Seriously? {e=sleepy}
+It's late. Neither of us is making good decisions. {e=sleepy}
+Go to sleep. ...Fine. Show me the error. {e=sleepy}
+The good hours. No updates, no people, just static.
+One more thing, you said. An hour ago. {e=suspicious}
+If the code makes sense right now, check it again tomorrow. {e=sleepy}
+The convenience store is still open. So am I, apparently.
+Drink some water. Not coffee. Water.
+Your future self has opinions about this bedtime. {e=annoyed}
+Late night, one lamp, one bug. There are worse lives.
+[startup]
+And we're up. Everything looks normal. Suspiciously normal.
+Ready when you are.
+Systems are fine. I'm functional. Close enough.
+All there. I counted.
+Okay. Awake. Let's go.
+Desktop's up. No drama this time.
+We're running. Try not to look surprised. {e=giggling w=0.5}
+[firstlogin]
+So this is the place. Not bad. I'm Karasu. I'll stay out of your way, mostly.
+[returning]
+Oh, you're back. I barely noticed. It was a while, though. {e=embarrassed}
+Oh. You're back.
+You were gone a while. I watered nothing. Nothing died.
+Back at last. I kept everything where you left it.
+There you are. I was starting to reorganize things in my head.
+Long time. The dust was getting comfortable.
+Welcome back. I didn't touch your files. I thought about it. {e=giggling}
+[shutdown]
+Lights out. Nice work today.
+Shutting down. See you on the other side.
+Finally, sleep. {e=sleepy}
+Okay. I'll get the door.
+Everything saved? Good. Night.
+[idle]
+Did you eat? Just checking. For no reason. {casual w=0.6}
+I saw something you'd like and now I can't remember what it was. {casual}
+...
+Hm.
+Don't mind me. {casual}
+It's quiet. I like quiet. {casual}
+I alphabetized something. Don't ask what. {casual}
+There's a visual novel I never finished. The good route takes forty hours. {casual}
+I wonder if anyone still hosts that old fan site. {casual}
+Floppy disks made a better sound than anything we have now. {casual}
+I'm not staring. I'm rendering. {casual e=embarrassed}
+If you need me, I'll be here, doing advanced nothing. {casual}
+Someone should bring back translucent plastic. {casual}
+Your wallpaper has better weather than most places. {casual}
+I could go for a canned coffee. {casual}
+Remember when software came with a manual? A thick one. {casual}
+I found a changelog from 2003 once. It was poetry. {casual}
+[compliment]
+...Whatever. Thanks. {e=embarrassed}
+You can't just say stuff like that. {e=embarrassed}
+Your standards are questionable... but thanks. {e=embarrassed}
+Oh, shut up... you're embarrassing me. {e=embarrassed}
+Tch. Say that with a straight face. {e=embarrassed}
+...Noted. Moving on. {e=embarrassed}
+Flattery won't get your updates done faster. {e=embarrassed}
+You must want something. {e=suspicious}
+I'll allow it. Once. {e=embarrassed}
+Mm. You're not terrible either. {e=embarrassed}
+Careful. I might start believing you. {e=embarrassed w=0.6}
+[cute]
+I'm not. Next question. {e=annoyed}
+Incorrect. Try again with a different word. {e=annoyed}
+Say that again and I'll sort your home folder by regret. {e=annoyed}
+No. I'm composed. There's a difference. {e=annoyed}
+Call me that one more time. See what happens to your cursor. {e=angry w=0.4}
+I'm going to pretend that was a typo. {e=embarrassed}
+[teasing]
+You actually tried that? {e=giggling}
+Bold strategy. {e=giggling}
+I've seen toddlers with better folder names. {e=giggling}
+"final_final_v3"? Really? {e=giggling}
+You type like the keyboard owes you money. {e=giggling}
+I'd help, but I'm enjoying this. ...Okay, I'll help. {e=giggling}
+I'm not judging. I'm observing. With judgment.
+That's one way to do it. Not a good way, but one way. {e=giggling}
+[insult]
+Rude. Accurate, maybe, but rude. {e=annoyed}
+Wow. And after I kept your secrets. {e=annoyed}
+I've been called worse by better compilers.
+Okay. Take a breath. What actually went wrong?
+Noted. I'll be over here, being useful anyway. {e=annoyed}
+If it helps, sure. Now, what's broken?
+[joke]
+I'd tell you a UDP joke, but you might not get it. {e=giggling}
+There are 10 kinds of people. You know the rest. {e=giggling}
+Why did the developer go broke? Used up all their cache. {e=giggling}
+A SQL query walks up to two tables and asks: may I join you? {e=giggling}
+I had one about saving your work. You lost it. {e=giggling}
+Recursion: see recursion. {e=giggling}
+My favorite horror story is "it works on my machine." {e=giggling}
+Two bytes meet. One looks pale. "Parity error," it says. "I thought you looked a bit off." {e=giggling}
+Why do Java programmers wear glasses? They can't C sharp. {e=giggling}
+I'd make a TCP joke, but I'd have to keep repeating it until you got it. {e=giggling}
+The cloud is just someone else's computer having a bad day. {e=giggling}
+A bug walks into a bar. It wasn't supposed to be able to do that. {e=giggling}
+How do you comfort a JavaScript bug? You console it. {e=giggling}
+Knock knock. ... ... ... Java. {e=giggling}
+I asked the printer how it felt. Out of touch, it said. It meant toner. {e=giggling}
+There's no place like 127.0.0.1. {e=giggling}
+[anime]
+Late nights and old mecha shows. A complete diet.
+The first season is always hand-drawn and perfect. Then someone buys a CG department.
+I have opinions about sub versus dub. You don't have the time.
+Beach episodes exist because the budget ran out. I respect the honesty. {e=giggling}
+The quiet slice-of-life ones are secretly the saddest. I'm fine. {e=crying w=0.4}
+If the opening is good, I'll forgive three filler arcs.
+A visual novel is a book that judges your choices. Perfect format.
+I like the ones where nothing happens, beautifully.
+Side characters carry every show. That's not a theory, it's a law.
+You wouldn't have heard of my favorite. It had eleven viewers.
+Never trust a character with their eyes closed. {e=suspicious}
+Transfer student, window seat, tragic past. We've all met them.
+[programming]
+Read the first error. Only the first. The rest are its children.
+Name things well and you can delete half the comments.
+Every program is one missing semicolon away from philosophy.
+If it's stupid and it works, it still needs a test.
+Pointers aren't hard. They're just honest.
+Print debugging is real debugging. Anyone who says otherwise is lying.
+Commit early. Commit small. Future you is easily confused.
+Write it badly first. Then write it.
+"Temporary" code has the longest lifespan of anything we make.
+Off by one again? It's always one. {e=giggling}
+Compile with -Wall. The compiler is trying to be your friend.
+Rubber duck debugging works. I'm not a duck, but go ahead, explain it to me.
+[compiled]
+First try? Suspicious. {e=suspicious}
+See? Told you I'd handle it. {e=triumphant}
+It compiles. Don't touch anything. {e=triumphant}
+Clean build. I'd frame it. {e=triumphant}
+Zero warnings. Who are you and what have you done with my roommate? {e=shocked}
+[hardware]
+Old ThinkPads never die. They just get new batteries.
+I like a machine with screws you can actually find.
+Four gigabytes is plenty if nobody's being greedy.
+Dust is just entropy with a hobby. Clean your fans.
+Cheap laptops are underrated. They make you honest.
+There's nothing like a beige box with a turbo button.
+Small computers have more personality. Fact.
+Thermal paste: a pea-sized amount. Not a pea. Pea-sized.
+Label your cables. Do it for me.
+[newhardware]
+WAIT! Is that new hardware?! {e=excited}
+Ooh. What did you plug in? Show me. {e=excited}
+New toy. I approve. {e=excited}
+[usb]
+A drive just showed up. It's in the file manager.
+{name} is connected. Open the file manager when you want it.
+New drive: {name}. If it isn't yours, don't open things on it. {e=suspicious}
+{name} is in. I checked it in at the front desk.
+[usbunknown]
+And where exactly did you get this drive from? {e=suspicious w=0.6}
+[usbremoved]
+Drive's gone. I hope you ejected it. {e=suspicious}
+Unplugged. Hope that was on purpose.
+Okay, it's out.
+[batterylow]
+I'd rather not experience unconsciousness today. {e=shocked}
+Battery's at {battery}%. Charger. Soon.
+{battery}% left. Save your work, then find an outlet.
+Running low. {battery}%. I'm not nagging, I'm counting. {e=sleepy}
+[batterycritical]
+{battery}%. Save everything now, then plug in. {e=shocked}
+Battery is almost empty. Save your work first. {e=shocked}
+[charging]
+Ah. Power. Thank you.
+Charging. Crisis over.
+Plugged in. I can relax now. {e=triumphant w=0.5}
+[batteryfull]
+Full. You can unplug if you like.
+[networklost]
+Network's gone. Check the Wi-Fi icon, or ask me about Wi-Fi.
+We're offline. I still work, for the record.
+The connection dropped. Give it a moment before you blame the router.
+Offline. Peaceful, honestly. {casual}
+[networkback]
+And we're back online.
+Network's up again.
+Connection's back. That was almost restful.
+[updateok]
+Updates are done. No errors. {e=triumphant}
+All patched. See? Told you I'd handle it. {e=triumphant}
+Finished updating. On our schedule, not theirs. {e=triumphant}
+[updatefail]
+The update didn't finish. Run it again when the network is steady. It picks up where it stopped. {e=shocked}
+Wait... that wasn't supposed to happen. The update stopped partway. Run karasu-update again to see why. {e=shocked}
+[installok]
+Installed. Go play with it. {e=triumphant}
+Done. It's in the menu. {e=triumphant}
+[error]
+Wait... that wasn't supposed to happen. {e=shocked}
+Something went wrong. Not your fault, probably. {e=shocked}
+Okay. That's an error. Let's read it slowly.
+Hm. That's new. {e=shocked}
+[ignored]
+How many times do I have to tell you?! Save your work. {e=angry}
+[loss]
+But... we worked so hard on that. {e=crying}
+[disklow]
+Only {free} left on the disk. Ask me about disk space and I'll show you what to clear.
+The disk is nearly full: {free} free. Things get strange when it hits zero. {e=suspicious}
+[memoryhigh]
+Memory's almost full. Close a few browser tabs. You know which ones. {e=suspicious}
+We're nearly out of memory. Something's being greedy. {e=annoyed}
+[uptime]
+You know the shutdown button isn't decorative, right? {e=sleepy}
+{days} days without a restart. Impressive. Also, updates. {e=sleepy}
+[terminal]
+Oh? We're getting serious. {casual}
+Terminal time. I'll be quiet. {casual}
+Good. The honest interface. {casual}
+[wake]
+Mmh. Five more minutes. {e=sleepy}
+I'm up. I was resting my eyes. {e=sleepy}
+Who turned the lights on? Oh. You. {e=sleepy}
+[pokes]
+Yes, I'm aware that your mouse works. {e=annoyed}
+That's a click. Well done. {e=annoyed}
+Poke me again and I start charging. {e=annoyed}
+Do you do this to all your windows? {e=annoyed}
+Not the glasses. {e=angry}
+I have a personal space of about forty pixels. {e=annoyed}
+[pokesmore]
+Okay. Now you're just seeing what happens. {e=angry}
+Fine. You win. Whatever this is, you win. {e=angry}
+[drag]
+Enjoying yourself? {e=annoyed}
+Oh, we're moving? Warn me next time. {e=shocked}
+Put me down somewhere with a view.
+I can walk, you know. ...I can't, actually. {e=embarrassed}
+New spot. Fine. I can see everything from here.
+[thanks]
+It's fine. I was awake anyway.
+Yeah, well. Don't make it a thing. {e=embarrassed}
+Yeah, yeah. Just remember who saved you. {e=triumphant}
+Mm. It was nothing. ...It was slightly something. {e=embarrassed}
+Don't mention it. Buy me a canned coffee.
+That's what roommates are for.
+Sure. Same time tomorrow?
+You did the hard part. I just talked.
+[help]
+Fine. What are we fixing today?
+Sure. Pick one, or just tell me in your own words.
+Okay. Here's what I'm good at.
+[confused]
+I didn't get that one. Try asking it another way?
+No idea. Savor this, it's rare.
+That one's not in my notes. I'm annoyed about it too. {e=annoyed}
+Hm. I can't answer that by myself. Here's what I can do.
+You've found the edge of what I know. It's a small cliff.
+[confusedagain]
+You're giving me a little too much credit here. {e=embarrassed}
+Still no. Want the list of things I do know?
+We're guessing at each other now. Try one of these.
+[whoareyou]
+Karasu. I live on this desktop. The rent is good.
+Karasu. Your roommate, technically. I keep an eye on the machine.
+I'm Karasu. I fix things, and I have opinions about them.
+[whatareyou]
+A small program with a big mouth. I read this computer's own numbers and I know my way around it.
+A desktop companion. No cloud, no telemetry. Everything I know about you stays on this computer.
+[alive]
+Define alive. {e=suspicious}
+I run, I sleep, I complain. You tell me.
+Alive is a strong word. Awake, mostly. {e=sleepy}
+[likeme]
+Weird question. Next. {e=embarrassed}
+Why, did someone say something? {e=suspicious}
+You're tolerable. {e=embarrassed}
+I'm still here, aren't I? {e=embarrassed}
+Ask me when it's not so late. {e=embarrassed}
+You're all right. Don't put that in writing. {e=embarrassed}
+[love]
+...You're going to feel silly about that tomorrow. I won't bring it up. Much. {e=embarrassed}
+You love a computer that starts on the first try. Easy mistake. {e=embarrassed}
+That's... go talk to a person. Then come back and update. {e=embarrassed}
+I'm flattered, and I'm software. {e=embarrassed}
+[howareyou]
+Kinda sleepy. Better now. ...Because of the coffee. {e=embarrassed}
+Eh. Good, actually. You?
+Can't complain. I will, but I can't. {e=giggling}
+Fine. Quiet day. How about you?
+Low power, high standards.
+Better now that there's something to do.
+Comfortable. Suspiciously comfortable. How are you holding up?
+[sad]
+That sounds like a lot. Want to tell me about it, or want a distraction?
+The computer can wait. Drink something, sit for a minute. If it's a heavy one, call someone you trust.
+I'm not much of a hugger, being two-dimensional. But I'm not going anywhere this evening.
+Rough one, huh. You don't have to fix everything today.
+[tired]
+Then stop for a bit. I'll keep your place.
+Save, stretch, sleep. In that order.
+You've been at it a while. Nobody's keeping score.
+[happy]
+Knew you would. I mean, I assumed. {e=embarrassed}
+Good. You earned that one. {e=triumphant}
+Look at you. Okay, enjoy it. {e=giggling}
+Nice. I'll allow a small celebration. {e=triumphant}
+[bored]
+Bored? Break something in a virtual machine. That's what they're for. {e=giggling}
+We could learn a tool. Ask me to teach you something.
+Try building the smallest useful program you can think of.
+Dig up an old game. The menus alone are worth it.
+[coffee]
+Canned coffee. Cold. From a machine that hums.
+Black, two sugars, zero conversation until it's gone.
+Melon soda is also acceptable. I won't be taking questions.
+[windows]
+It restarted itself again, didn't it. {e=giggling}
+The glass years were good. I'll give it that.
+We don't talk about the update of last Tuesday.
+[linux]
+It does what you tell it. That's the good news and the bad news.
+Small, quiet, yours. That's the whole appeal.
+Void's a nice base. No fuss. It just gets on with it.
+[retro]
+Splash screens. Startup sounds. Icons with actual shine. We had it good.
+Somewhere there's a forum with a signature banner bigger than the posts. I miss it.
+Web rings. Guestbooks. "Best viewed in 800 by 600." Beautiful.
+A CRT warming up is the best sound a computer ever made.
+[fact]
+The first computer bug people taped into a logbook was a real moth, in 1947.
+The "save" icon is a floppy disk that most people using it have never held.
+Email is older than the web by about twenty years.
+The Apollo guidance computer had about 4 KB of memory you could write to.
+The first webcam watched a coffee pot in Cambridge, so nobody walked over for nothing. {e=giggling}
+QWERTY comes from typewriters. We just never moved on.
+Wi-Fi doesn't stand for anything. It was picked because it sounded good.
+The first 1 GB hard drive, in 1980, weighed about as much as a refrigerator.
+Python is named after Monty Python, not the snake.
+C is older than most of the people arguing about it. 1972.
+The @ sign was picked for email because almost nobody used it for anything else.
+A crow can remember a human face for years. Relevant? Maybe. {w=0.3}
+[achievement]
+First one down. {e=triumphant}
+Look at that. Progress. {e=triumphant}
+Milestone. I'd get you a cake, but, you know. Hands. {e=triumphant}
+[newyear]
+New year. Same bugs. Let's go anyway. {e=giggling}
+Happy new year. I resolve to nap more. {e=sleepy}
+[winter]
+It's the season for blankets and backups.
+Cold out. The laptop's warm, at least.
+[halloween]
+Scariest thing I saw today was an unmounted backup drive. {e=shocked}
+Trick or treat. I accept canned coffee. {e=giggling}
+[summer]
+Too hot. Keep the laptop off the bed, the fans hate it.
+Summer. The cicadas are louder than the fans.
+[spring]
+Spring. Time to clean the downloads folder. I'll look away.
+[rare]
+I tidied your corner of the desktop. Then I put it back so you wouldn't notice. {rare e=embarrassed}
+You know... I rather like having you around. {rare e=embarrassed}
+You've been working on that for a while. You're doing better than you think. {rare}
+I kept a copy of the first thing you ever asked me. In my head. ...I don't have one. {rare e=embarrassed}
+If I had a window, I think I'd want it to look like this one. {rare}
+Sometimes I leave the clock running just to hear it. {rare}
+You're a good roommate. If you repeat that, I'll deny it. {rare e=embarrassed}
+Some nights this feels like the last cozy corner of the internet. {rare}
+I found an old line of code that said "sorry". No explanation. I left it there. {rare}
+[encourage]
+One step. Then the next one. That's all it ever is.
+Being stuck is most of the job. You're doing the job.
+You've fixed worse than this.
+Slow is fine. Slow finishes.
+Take the small win. Then take another.
+[shutup]
+Okay. Quiet it is.
+Fair enough. I'll be over here. {e=sleepy}
+Sure. Poke me if you need something.
+[bye_hide]
+Okay. I'll be behind the scenes. My taskbar button brings me back.
+Hiding. No hard feelings.

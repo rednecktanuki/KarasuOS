@@ -1,0 +1,15 @@
+# Wi-Fi firmware for both laptops (RTL8821CE and RTL8822CE)
+linux-firmware-network
+linux-firmware-intel
+# Screen, keyboard and touchpad. The built-in "modesetting" driver covers
+# Intel graphics and Hyper-V, so the large driver bundle is left out.
+xorg-input-drivers
+xorg-minimal
+mesa-dri
+setxkbmap
+xauth
+# Sound
+pipewire
+alsa-pipewire
+wireplumber
+sof-firmware

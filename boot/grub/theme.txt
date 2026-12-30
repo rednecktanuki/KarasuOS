@@ -1,0 +1,22 @@
+# KarasuOS boot menu. The logo sits where the loading screen draws it.
+title-text: ""
+desktop-image: "background.png"
+desktop-image-scale-method: "stretch"
+desktop-color: "#0b1638"
+terminal-font: "Unifont Regular 16"
+terminal-left: "8%"
+terminal-top: "10%"
+terminal-width: "84%"
+terminal-height: "80%"
++ image { left = 50%-120 top = 36%-120 width = 240 height = 240 file = "orb.png" }
++ image { left = 50%-87 top = 56%-28 file = "wordmark.png" }
++ boot_menu {
+  left = 50%-210 top = 61% width = 420 height = 29%
+  item_font = "KarasuOS Menu Regular 17" selected_item_font = "KarasuOS Menu Regular 17"
+  item_color = "#a9bfe6" selected_item_color = "#ffffff"
+  item_height = 30 item_spacing = 4 item_padding = 14 icon_width = 0 icon_height = 0 item_icon_space = 0
+  selected_item_pixmap_style = "select_*.png"
+  scrollbar = false
+}
++ label { id = "__timeout__" left = 0 top = 91% width = 100% align = "center" font = "KarasuOS Small Regular 13" color = "#8ba3cf" text = "Starting in %d s" }
++ label { left = 0 top = 95% width = 100% align = "center" font = "KarasuOS Small Regular 13" color = "#6f86b3" text = "Up and down to choose, Enter to start, E to edit" }

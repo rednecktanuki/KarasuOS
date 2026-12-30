@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://rednecktanuki.github.io/KarasuOS/sitemap.xml

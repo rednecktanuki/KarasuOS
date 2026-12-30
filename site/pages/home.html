@@ -1,0 +1,62 @@
+path: /
+title: KarasuOS: make computing personal again
+description: KarasuOS is a free, lightweight Linux desktop for older laptops, with glass looks and Karasu-chan, a companion who lives on your desktop and helps offline.
+karasu: home
+---
+<div class="hero"><div class="wrap">
+<div class="say">
+<h1><span>Hi, I'm Karasu-chan!</span> <span>Welcome to KarasuOS.</span></h1>
+<p>Remember when computers were actually fun to personalize? When your desktop felt like your own little corner of the internet? I'd like to bring a little of that back.</p>
+<p>KarasuOS is a lightweight Linux system for older computers, creative people, and anyone who misses the personality of early 2000s computing.</p>
+<p><a class="jelly" href="{{root}}download/">{{dl}}Download KarasuOS</a></p>
+{{include status}}
+<div class="links"><a href="{{root}}discover/">Explore features</a><a href="{{root}}installation/">Installation guide</a><a href="{{root}}download/#verify">Verify your download</a><a href="{{root}}preview/">Try the desktop preview</a></div>
+</div>
+<img class="her" src="{{root}}assets/img/karasu-620.webp" srcset="{{root}}assets/img/karasu-380.webp 380w, {{root}}assets/img/karasu-620.webp 620w, {{root}}assets/img/karasu-1040.webp 1040w" sizes="(max-width: 47rem) 21rem, 33rem" width="1040" height="1070" fetchpriority="high" alt="Karasu-chan: short purple hair, glasses pushed down her nose, a purple track jacket, and a laptop with the KarasuOS logo under her arm">
+</div></div>
+<div class="sheet"><div class="wrap">
+<div class="yours">
+{{shot desktop|The KarasuOS desktop: blue sea wallpaper, a glass status panel with clock and meters, and a small Karasu in the corner saying hello}}
+<div>
+<h2>Make it yours.</h2>
+<ul class="feat">
+<li><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#4c5a78" stroke-width="3" stroke-linecap="round"><path d="M22 4v9M32 4v9M42 4v9M22 51v9M32 51v9M42 51v9M4 22h9M4 32h9M4 42h9M51 22h9M51 32h9M51 42h9"/></g><rect x="11" y="11" width="42" height="42" rx="6" fill="#2c7d08" stroke="#c9f5a4" stroke-width="2"/><rect x="20" y="20" width="24" height="24" rx="3" fill="#7ed63a"/><path d="M20 20h24v9L20 36z" fill="#fff" opacity=".4"/></svg><div><h3>Light on resources</h3><p>A small Xfce desktop, not a heavy one. Karasu and the status panel together use about 30 MB of memory.</p></div></li>
+<li><img src="{{root}}assets/img/logo.svg" alt="" width="58" height="58"><div><h3>Glass from start to finish</h3><p>The boot menu, login screen, taskbar and status panel share one deep-blue glass look.</p></div></li>
+<li><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 15C25 9 14 8 5 11v41c9-3 20-2 27 4 7-6 18-7 27-4V11c-9-3-20-2-27 4z" fill="#eef4ff" stroke="#3a4f9e" stroke-width="3" stroke-linejoin="round"/><path d="M32 15v41" stroke="#3a4f9e" stroke-width="3"/><path d="M12 21c5-1 10 0 14 2M12 30c5-1 10 0 14 2M12 39c5-1 10 0 14 2M52 21c-5-1-10 0-14 2M52 30c-5-1-10 0-14 2M52 39c-5-1-10 0-14 2" stroke="#8fa6e6" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg><div><h3>Offline help from Karasu</h3><p>Ask her in plain words. She understands 65 kinds of request without the internet, spelling mistakes included.</p></div></li>
+</ul></div></div>
+
+<div class="two gap mid">
+<div><h2>She lives on your desktop</h2>
+<p>Karasu stands in the corner of the screen. Click her for a quick word, open a conversation, drag her somewhere else, or tell her to be quiet.</p>
+<p>She's calm, a bit sarcastic, and nicer than she lets on. When something is wrong she checks the computer first, so her answers come from real readings.</p>
+<p><a class="chip" href="{{root}}karasu/">Meet Karasu</a></p></div>
+{{shot chat|A conversation with Karasu. Asked why the computer is slow, she answers that memory, disk and processor all have room}}
+</div>
+
+<div class="two gap mid">
+{{shot personalize|KarasuOS Settings on the Desktop page, with wallpaper tiles, icon size and label size}}
+<div><h2>One window to change everything</h2>
+<p>Wallpaper, icons, taskbar, status panel, sounds, and how big, chatty or sarcastic Karasu is. Save your setup to a file, load it on another computer, or go back to the defaults.</p>
+<p><a class="chip" href="{{root}}discover/">Explore features</a> <a class="chip" href="{{root}}screenshots/">See more screenshots</a></p></div>
+</div>
+
+<div class="two gap">
+<div><h2>What your computer needs</h2>
+<dl class="facts"><div><dt>Processor</dt><dd>64-bit Intel or AMD</dd></div><div><dt>Memory</dt><dd>We test with 4 GB. Less has not been tested.</dd></div><div><dt>Disk</dt><dd>We aim for 32 GB drives. The live session needs no disk at all.</dd></div><div><dt>Graphics</dt><dd>Intel works best. Firmware for AMD and Nvidia is not included yet.</dd></div><div><dt>Starting up</dt><dd>UEFI or older BIOS, with Secure Boot off</dd></div></dl></div>
+<div><h2>Current release</h2>{{include release}}<p><a href="{{root}}download/#notes">What's new and known problems</a></p></div>
+</div>
+
+<div class="two gap last">
+<div><h2>Latest news</h2>
+<ul class="news"><li><time datetime="2026-12-30">30 December 2026</time><a href="{{root}}development/#rename">RavenOS is now KarasuOS</a>. New name, new logo, and a cleaner installer.</li>
+<li><time datetime="2026-12-29">29 December 2026</time><a href="{{root}}development/#desktop">The desktop she lives in</a>. Twelve expressions, a status panel, sounds and settings.</li></ul>
+<p>KarasuOS is made in the open. <a href="{{repo}}">Read the source code</a>, or see <a href="{{root}}development/">what comes next</a>.</p>
+<div class="peek"><button type="button" class="balloon" data-kc="help">Need a hand?</button><img src="{{root}}assets/img/peek.webp" width="240" height="200" loading="lazy" alt="A small Karasu winking over the edge of the page"></div></div>
+<div><h2>Questions people ask</h2>
+<details class="q"><summary>Is it free?</summary><p>Yes. It costs nothing, and there are no ads, accounts or paid versions.</p></details>
+<details class="q"><summary>Can I try it without installing?</summary><p>Yes. It starts from a USB drive and runs from memory. Nothing on the computer changes unless you choose to install. You can also <a href="{{root}}preview/">play with the preview</a> in your browser.</p></details>
+<details class="q"><summary>Is it a new operating system from scratch?</summary><p>No. It's built from <a href="https://voidlinux.org/">Void Linux</a> packages with our own desktop, look, tools and companion on top.</p></details>
+<details class="q"><summary>Does Karasu send what I say to a company?</summary><p>No. She answers from files on your computer. If you want longer conversations, you can connect her to an AI model that runs on another computer you own.</p></details>
+<details class="q"><summary>Can I turn her off?</summary><p>Yes. Right-click her and choose Hide. She might have something to say about it.</p></details></div>
+</div>
+</div></div>

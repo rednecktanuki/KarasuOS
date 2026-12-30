@@ -1,0 +1,16 @@
+path: /security/
+title: Security
+heading: Security
+lead: How KarasuOS protects you, and how to tell us when it doesn't.
+description: KarasuOS security: how to report a vulnerability privately, the built-in protections, the checks each image must pass, and the limits you should know about.
+karasu: security
+---
+<div class="sheet"><div class="wrap">
+<h2 id="report">Report a problem privately</h2><p>Found a way to break into KarasuOS, or something on this site that shouldn't be public? Please don't open a public issue. Go to the <a href="{{repo}}/security">Security tab on GitHub</a> and choose Report a vulnerability.</p><p>Tell us the version, the steps, and what an attacker could do. This is a hobby project without a paid team, so we can't promise a reply time. We'll fix real problems before new features and credit you if you like.</p><p>Problems in Firefox, the Linux kernel or another program are best reported to the people who make it.</p>
+<div class="two gap"><div><h2>On from the start</h2><ul><li>A firewall that refuses incoming connections</li><li>AppArmor</li><li>A different hardware address for each Wi-Fi network</li><li>No remote login service</li><li>No password works for the administrator account in the live session</li></ul></div>
+<div><h2>Limits to know about</h2><ul><li>The installer can't encrypt your disk yet, so someone with your laptop can read it.</li><li>Secure Boot isn't supported.</li><li>The live login is public. Don't leave a live session unattended.</li><li>It's alpha software. Nobody outside the project has reviewed it.</li></ul></div></div>
+<h2 id="checks">Checks before an image is published</h2><p>A script looks through the finished system and stops the release if it finds any of these:</p>
+<ul><li>personal accounts, home folders or passwords</li><li>private keys, access tokens or SSH keys</li><li>saved Wi-Fi networks, shell history or browser data</li><li>email addresses or home network addresses in our own files</li><li>a machine ID that every copy would share</li><li>remote login services, or system files that anyone can change</li></ul>
+<p>Each release also gets a full package list, a software bill of materials, a SHA-256 checksum and a signature.</p>
+<h2>This website</h2><p>It's plain files, with no cookies, ads, trackers or outside scripts. A content security policy blocks anything else from loading.</p>
+</div></div>

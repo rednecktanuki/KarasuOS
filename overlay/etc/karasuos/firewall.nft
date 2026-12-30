@@ -1,0 +1,22 @@
+#!/usr/sbin/nft -f
+# KarasuOS firewall: nothing gets in unless this laptop asked for it.
+# Only the "karasuos" table is replaced, so other tables are left alone.
+table inet karasuos
+delete table inet karasuos
+
+table inet karasuos {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iif lo accept
+		ct state established,related accept
+		ct state invalid drop
+		# IPv6 cannot work without these
+		icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert } ip6 hoplimit 255 accept
+		meta l4proto { icmp, ipv6-icmp } ct state new limit rate 5/second accept
+		# Replies from an IPv6 DHCP server
+		ip6 saddr fe80::/10 udp sport 547 udp dport 546 accept
+	}
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+	}
+}

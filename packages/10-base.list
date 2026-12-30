@@ -1,0 +1,10 @@
+# Installer and disk tools
+dialog
+cryptsetup
+lvm2
+xtools-minimal
+grub-i386-efi
+grub-x86_64-efi
+# Time and power
+chrony
+acpid

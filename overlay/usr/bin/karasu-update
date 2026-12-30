@@ -1,0 +1,16 @@
+#!/bin/bash
+# Updates KarasuOS. Shows what will change and asks before doing it.
+set -uo pipefail
+tell() { [ "$(id -u)" -eq 0 ] || [ -z "${DISPLAY:-}" ] || karasu-desktop --event "$1" >/dev/null 2>&1 & }
+run() { if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi; }
+fail() { echo "The update did not finish. Run karasu-update again when the network is steady. It carries on where it stopped." >&2; tell updatefail; exit 1; }
+run xbps-install -S || fail
+run xbps-install -yu xbps || fail
+plan=$(run xbps-install -un) || fail
+if [ -z "$plan" ]; then echo "Everything is up to date."; exit 0; fi
+echo "$plan" | awk '{print "  " $1 "  (" $2 ")"}'
+read -rp "Install these $(echo "$plan" | wc -l) updates? [Y/n] " yes
+case $yes in [Nn]*) echo "Okay. Nothing was changed."; exit 0;; esac
+run xbps-install -yu || fail
+echo "Done. Restart if the kernel (linux) was in the list."
+tell updateok

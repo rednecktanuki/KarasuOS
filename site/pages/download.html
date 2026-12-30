@@ -1,0 +1,33 @@
+path: /download/
+title: Download
+heading: Download KarasuOS
+lead: Free, with no account and no waiting timer.
+description: Download the KarasuOS live and installer image, check it with SHA-256 on Windows, Linux or macOS, and read the live login and known problems.
+karasu: download
+---
+<div class="sheet"><div class="wrap">
+{{include get}}
+<div class="two gap"><div><h2>This release</h2>{{include release}}<p class="fine">For programs: the same facts are in <a href="{{root}}releases.json">releases.json</a>.</p></div>
+<div id="notes">{{include notes}}</div></div>
+
+<h2 id="live">Signing in to the live session</h2>
+<p>KarasuOS starts from the USB drive and signs you in by itself. If it ever asks, use:</p>
+<dl class="facts"><div><dt>Username</dt><dd><code>karasuos</code></dd></div><div><dt>Password</dt><dd><code>karasuos</code></dd></div></dl>
+<p>This login is public and only for the temporary live session. It's refused for remote logins, the installer won't accept it as your password, and it isn't copied to an installed system.</p>
+
+<h2 id="before">Before we publish an image</h2>
+<p>Every image is searched for personal files, keys, saved Wi-Fi logins and accounts. It gets a full package list, a checksum and a signature. If any check fails, it isn't published. <a href="{{root}}security/#checks">See the list of checks</a>.</p>
+
+<h2 id="verify">Verify your download</h2>
+<p>A checksum is a fingerprint of a file. If yours matches the one on this page, the file arrived complete and is the one we published.</p>
+<div class="two"><div>
+<h3>Windows</h3><p>Open PowerShell in the folder with the download:</p><pre tabindex="0"><code>Get-FileHash .\{{include file}}</code></pre>
+<h3>Linux</h3><p>With the <code>.sha256</code> file in the same folder:</p><pre tabindex="0"><code>sha256sum -c {{include file}}.sha256</code></pre>
+<h3>macOS</h3><pre tabindex="0"><code>shasum -a 256 {{include file}}</code></pre></div>
+<div><h3>If it doesn't match</h3><p>Delete the file and download it again. If it still doesn't match, don't use it, and please <a href="{{root}}security/#report">tell us</a>.</p>
+<h3>The signature</h3><p>A checksum can't show who made the file. The signature can. The project's public key and the exact commands will be published here with the first release.</p></div></div>
+
+<div class="warn"><p><strong>Installing erases the disk or partitions you choose.</strong> Copy your files somewhere else first. This is alpha software, so don't put it on a computer you depend on.</p></div>
+<p><a class="chip" href="{{root}}installation/">Read the installation guide</a></p>
+<h2>Earlier releases</h2>{{include archive}}
+</div></div>

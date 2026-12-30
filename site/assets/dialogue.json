@@ -1,0 +1,37 @@
+{
+  "about": "Karasu's lines on the website. pages: what she says on each page, as [expression, line]. Add your own: the expression is a chibi-*.webp picture in img/.",
+  "pages": {
+    "home": [["embarrassed", "Oh. A visitor. Welcome to my little corner of the internet."], ["idle", "You're back. I didn't rearrange anything. Much."]],
+    "download": [["suspicious", "Taking me home already? At least check the requirements first."]],
+    "discover": [["speaking", "That's everything I live with. It's a small place. I like it."]],
+    "screenshots": [["embarrassed", "You could have warned me before taking pictures."]],
+    "installation": [["annoyed", "Back up your files first. I'm not negotiating."]],
+    "documentation": [["triumphant", "Reading the manual voluntarily? Impressive."]],
+    "karasu": [["embarrassed", "A whole page about me. That's... a lot. Don't read the middle part."]],
+    "development": [["sleepy", "We're working on it. Coffee is involved."]],
+    "community": [["idle", "People. In one place. I'll wave from here."]],
+    "about": [["speaking", "Short version: computers used to have a face. Now one does again."]],
+    "security": [["suspicious", "Good page. Most people skip it. You're not most people."]],
+    "legal": [["sleepy", "It's the legal page. I read it so you could skim it. Please don't skim the red box."]],
+    "privacy": [["idle", "I don't know who you are. That's the point. Hi, though."]],
+    "preview": [["giggling", "A tiny copy of my house. Try not to break the windows."]],
+    "lost": [["shocked", "Well... that wasn't supposed to happen."]]
+  },
+  "pokes": [
+    ["idle", "Hm?"], ["speaking", "Yes, I'm clickable. Well spotted."], ["annoyed", "Congratulations. Your mouse works."],
+    ["suspicious", "Is this a test? Did I pass?"], ["angry", "I have a personal space setting, you know."], ["giggling", "...Okay, that one tickled. Don't tell anyone."], ["embarrassed", "You're still here. I'm not complaining."]
+  ],
+  "help": [
+    {"ask": "What is KarasuOS?", "face": "speaking", "say": "A light Linux desktop for older computers. Glass, blue skies, and me in the corner. It's built from Void Linux.", "go": "about/", "label": "Read more"},
+    {"ask": "Show me the features", "face": "triumphant", "say": "Status panel, sounds, a settings window that's fun to open, offline help. I'm most of that last one.", "go": "discover/", "label": "Explore features"},
+    {"ask": "How do I install it?", "face": "suspicious", "say": "Back up, write a USB drive, start from it, look around, then install. In that order. I mean it about the first part.", "go": "installation/", "label": "Open the guide"},
+    {"ask": "How do I verify a download?", "face": "annoyed", "say": "Compare its checksum with the one on the download page. One command. Yes, you should do it. I'm serious.", "go": "download/#verify", "label": "Show me the command"},
+    {"ask": "Is it finished?", "face": "sleepy", "say": "It's an alpha. That means it's brave, not finished.", "go": "development/", "label": "See what's left"}
+  ],
+  "copied": ["triumphant", "Copied. Now actually compare it."],
+  "faces": {
+    "idle": "Hm?", "speaking": "So, about that update...", "giggling": "Pff. Okay, that was funny.", "annoyed": "You closed the window. Without saving. I saw.",
+    "sleepy": "It's before noon. Speak softly.", "shocked": "You have how many tabs open?", "embarrassed": "...Whatever. Thanks.", "triumphant": "Fixed it. You may applaud quietly.",
+    "angry": "chmod 777? In my house?", "crying": "They discontinued the melon soda.", "suspicious": "Why does this printer driver want my location?", "excited": "It started on the first try. Did you see that? It started."
+  }
+}

@@ -1,0 +1,8 @@
+python3
+fastfetch
+# Karasu on the desktop
+python3-gobject
+python3-cairo
+gtk+3
+libwnck              # tells her when a window is full screen
+hwids                # names of graphics chips

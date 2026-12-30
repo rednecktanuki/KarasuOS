@@ -1,0 +1,341 @@
+#!/usr/bin/env python3
+"""KarasuOS settings: Karasu, desktop, taskbar, status panel and sounds. Changes apply as you make them.
+karasu-settings [karasu|desktop|taskbar|panel|sounds|about]"""
+import json, os, subprocess, sys
+from pathlib import Path
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.environ.get("KARASU_SHARE", "/usr/share/karasuos") + "/python")
+import conf, machine
+
+PICTURES = [conf.SHARE.parent / "backgrounds", Path.home() / "Pictures"]
+SOUNDS = [("login", "Start of the day"), ("notification", "Notification"), ("warning", "Warning"), ("error", "Error"), ("critical", "Critical error"),
+          ("success", "Something finished"), ("device-added", "Drive connected"), ("device-removed", "Drive removed"), ("screenshot", "Screenshot"), ("trash", "Trash emptied"),
+          ("battery-low", "Battery low"), ("karasu-appear", "Karasu appears"), ("karasu-speak", "Karasu speaks"), ("karasu-poke", "Karasu is clicked")]
+
+
+def xf(channel, prop, value=None, kind="string"):
+    """Read or change one Xfce setting."""
+    cmd = ["xfconf-query", "-c", channel, "-p", prop]
+    try:
+        if value is None:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+            return r.stdout.strip() if r.returncode == 0 else None
+        subprocess.run(cmd + ["-n", "-t", kind, "-s", str(value)], capture_output=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+class Window(Gtk.ApplicationWindow):
+    def __init__(self, app, page):
+        super().__init__(application=app, title="KarasuOS settings", icon_name="preferences-desktop")
+        self.s = conf.load()
+        g = (Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)).get_workarea()
+        self.set_default_size(min(780, g.width - 40), min(560, g.height - 80))
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE)
+        side = Gtk.StackSidebar(stack=self.stack)
+        side.set_size_request(150, -1)
+        for name, title, make in (("karasu", "Karasu", self.karasu), ("desktop", "Desktop", self.desktop), ("taskbar", "Taskbar", self.taskbar),
+                                  ("panel", "Status panel", self.panel), ("sounds", "Sounds", self.sounds), ("about", "About", self.about)):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=9, border_width=18)
+            make(box)
+            scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+            scroll.add(box)
+            self.stack.add_titled(scroll, name, title)
+        row = Gtk.Box()
+        row.pack_start(side, False, False, 0)
+        row.pack_start(self.stack, True, True, 0)
+        self.add(row)
+        self.show_all()
+        if page:
+            self.stack.set_visible_child_name(page)
+        self.connect("key-press-event", lambda _w, e: e.keyval == Gdk.KEY_Escape and (self.close() or True))
+
+    # Building blocks
+    def head(self, box, text):
+        l = Gtk.Label(xalign=0, margin_top=8 if box.get_children() else 0)
+        l.set_markup(f"<b>{GLib.markup_escape_text(text)}</b>")
+        box.pack_start(l, False, False, 0)
+
+    def row(self, box, text, widget, wide=False):
+        r = Gtk.Box(spacing=12)
+        l = Gtk.Label(label=text, xalign=0, wrap=True)
+        l.set_size_request(190, -1)
+        l.set_mnemonic_widget(widget)
+        widget.get_accessible().set_name(text)
+        r.pack_start(l, False, False, 0)
+        r.pack_start(widget, wide, wide, 0)
+        box.pack_start(r, False, False, 0)
+
+    def put(self, path, value):
+        self.s = conf.load()
+        here = self.s
+        for p in path[:-1]:
+            here = here[p]
+        here[path[-1]] = value
+        conf.save(self.s)
+
+    def get(self, path):
+        here = self.s
+        for p in path:
+            here = here.get(p) if isinstance(here, dict) else None
+        return here
+
+    def switch(self, box, text, *path, default=True):
+        v = self.get(path)
+        b = Gtk.CheckButton(label=text, active=default if v is None else v)
+        b.connect("toggled", lambda w: self.put(path, w.get_active()))
+        box.pack_start(b, False, False, 0)
+
+    def slider(self, box, text, lo, hi, step, *path, show=str, change=None, value=None):
+        a = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, lo, hi, step)
+        a.set_value(value if value is not None else self.get(path))
+        a.connect("format-value", lambda _s, v: show(v))
+        a.set_value_pos(Gtk.PositionType.RIGHT)
+        kind = int if step >= 1 else float
+        def later(w):
+            if getattr(w, "wait", 0):
+                GLib.source_remove(w.wait)
+            def do():
+                w.wait = 0
+                v = kind(round(w.get_value(), 2))
+                change(v) if change else self.put(path, v)
+                return False
+            w.wait = GLib.timeout_add(120, do)
+        a.connect("value-changed", later)
+        self.row(box, text, a, True)
+
+    def choice(self, box, text, options, *path, change=None, value=None):
+        c = Gtk.ComboBoxText()
+        for k, t in options:
+            c.append(str(k), t)
+        c.set_active_id(str(value if value is not None else self.get(path)))
+        c.connect("changed", lambda w: change(w.get_active_id()) if change else self.put(path, w.get_active_id()))
+        self.row(box, text, c)
+
+    def act(self, box, *items):
+        r = Gtk.Box(spacing=8)
+        for text, do in items:
+            b = Gtk.Button(label=text)
+            b.connect("clicked", lambda _b, d=do: d())
+            r.pack_start(b, False, False, 0)
+        box.pack_start(r, False, False, 0)
+
+    # Pages
+    def karasu(self, b):
+        pct = lambda v: f"{v * 100:.0f}%"
+        self.head(b, "On the desktop")
+        self.switch(b, "Show Karasu", "karasu", "visible")
+        self.slider(b, "Size", 80, 400, 4, "karasu", "height", show=lambda v: f"{v:.0f} px")
+        self.slider(b, "Opacity", .2, 1, .05, "karasu", "opacity", show=pct)
+        self.switch(b, "Keep her above other windows", "karasu", "above")
+        self.switch(b, "Hide during full screen games and video", "karasu", "hide_fullscreen")
+        self.act(b, ("Put her back in her corner", lambda: (self.put(("karasu", "x"), None), self.put(("karasu", "y"), None))))
+        packs = []
+        for folder in (conf.SHARE / "packs", conf.HOME / "karasu/packs"):
+            for f in sorted(folder.glob("*/pack.json")):
+                try:
+                    packs.append((f.parent.name, str(json.loads(f.read_text(encoding="utf-8"))["name"])))
+                except (OSError, ValueError, KeyError, TypeError):
+                    pass
+        self.choice(b, "Pictures", packs, "karasu", "pack")
+        self.head(b, "Personality")
+        self.choice(b, "Profile", (("quiet", "Quiet: only when asked, or when it matters"), ("standard", "Standard: balanced"), ("companion", "Companion: chattier"),
+                                   ("chaotic", "Chaotic: more jokes and teasing"), ("professional", "Professional: just the help")), "karasu", "profile")
+        self.switch(b, "Casual chat", "karasu", "casual")
+        self.slider(b, "How often she speaks up", 0, 3, .25, "karasu", "chatter", show=lambda v: "never" if v == 0 else f"{v:g}x")
+        self.choice(b, "Movement", (("full", "Full"), ("reduced", "Reduced: no bouncing"), ("still", "Still: no animation")), "karasu", "motion")
+        self.head(b, "Conversation")
+        self.switch(b, "Show words as she says them", "karasu", "typewriter")
+        self.switch(b, "Show the time on messages", "karasu", "timestamps")
+        self.switch(b, "Use my own AI when it's connected", "karasu", "use_ai")
+        self.slider(b, "Text size", 8, 20, .5, "karasu", "text_size", show=lambda v: f"{v:g} pt")
+        self.head(b, "She may mention")
+        for k, t in (("battery", "The battery"), ("network", "The network going down or coming back"), ("drives", "Drives being connected"), ("updates", "Updates and new programs"),
+                     ("system", "Low memory or disk space"), ("time", "The time of day, and small remarks")):
+            self.switch(b, t, "karasu", "react", k)
+        self.head(b, "Quiet hours")
+        self.switch(b, "Only important messages during quiet hours", "karasu", "quiet_hours")
+        hour = lambda v: f"{int(v):02d}:00"
+        self.slider(b, "From", 0, 23, 1, "karasu", "quiet_from", show=hour)
+        self.slider(b, "To", 0, 23, 1, "karasu", "quiet_to", show=hour)
+
+    def desktop(self, b):
+        self.head(b, "Wallpaper")
+        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4, row_spacing=6, column_spacing=6)
+        def tile(f, title):
+            try:
+                pic = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(str(f), 120, 76, False))
+            except GLib.Error:
+                return
+            x = Gtk.Button(tooltip_text=title, image=pic, always_show_image=True)
+            x.get_accessible().set_name(title)
+            x.connect("clicked", lambda _b: self.wallpaper(None if title == "Karasu (fits every screen)" else f))
+            flow.add(x)
+        tile(conf.SHARE.parent / "backgrounds/karasuos/karasu-wide.jpg", "Karasu (fits every screen)")
+        n = 0
+        for folder in PICTURES:
+            for f in sorted(folder.rglob("*")) if folder.is_dir() else []:
+                if f.suffix.lower() in (".jpg", ".jpeg", ".png") and "karasu-" not in f.name and n < 24:
+                    n += 1
+                    tile(f, f.stem)
+        b.pack_start(flow, False, False, 0)
+        self.act(b, ("Choose a picture\u2026", self.pick))
+        self.head(b, "Icons")
+        for text, key in (("Show icons on the desktop", "icons"), ("Clean desktop: only wallpaper, taskbar, Karasu and the panel", "clean")):
+            v = Gtk.CheckButton(label=text, active=self.s["desktop"][key])
+            v.connect("toggled", lambda w, k=key: (self.put(("desktop", k), w.get_active()), self.icons()))
+            b.pack_start(v, False, False, 0)
+        size = xf("xfce4-desktop", "/desktop-icons/icon-size") or "40"
+        self.slider(b, "Icon size", 24, 96, 4, change=lambda v: xf("xfce4-desktop", "/desktop-icons/icon-size", v, "uint"), value=int(size) if size.isdigit() else 40, show=lambda v: f"{v:.0f} px")
+        font = xf("xfce4-desktop", "/desktop-icons/font-size") or "10"
+        self.slider(b, "Label size", 8, 18, 1, change=lambda v: xf("xfce4-desktop", "/desktop-icons/font-size", v, "double"), value=float(font.replace(",", ".")), show=lambda v: f"{v:.0f} pt")
+        drives = Gtk.CheckButton(label="Show connected drives on the desktop too", active=xf("xfce4-desktop", "/desktop-icons/file-icons/show-removable") == "true")
+        drives.connect("toggled", lambda w: xf("xfce4-desktop", "/desktop-icons/file-icons/show-removable", str(w.get_active()).lower(), "bool"))
+        b.pack_start(drives, False, False, 0)
+        note = Gtk.Label(label="Drives are always in the file manager.", xalign=0)
+        note.get_style_context().add_class("dim-label")
+        b.pack_start(note, False, False, 0)
+        self.act(b, ("Arrange icons", lambda: subprocess.Popen(["xfdesktop", "--arrange"])))
+
+    def icons(self):
+        d = conf.load()["desktop"]
+        xf("xfce4-desktop", "/desktop-icons/style", 2 if d["icons"] and not d["clean"] else 0, "int")
+
+    def wallpaper(self, f):
+        self.put(("desktop", "wallpaper"), "auto" if f is None else "own")
+        if f:
+            r = subprocess.run(["xfconf-query", "-c", "xfce4-desktop", "-l"], capture_output=True, text=True)
+            names = [p for p in r.stdout.split() if p.endswith("/last-image")]
+            d = Gdk.Display.get_default()
+            names += [f"/backdrop/screen0/monitor{d.get_monitor(i).get_model() or i}/workspace{n}/last-image" for i in range(d.get_n_monitors()) for n in range(4)]
+            for p in dict.fromkeys(names):
+                xf("xfce4-desktop", p, f)
+                xf("xfce4-desktop", p.replace("last-image", "image-style"), 5, "int")
+
+    def pick(self):
+        d = Gtk.FileChooserNative.new("Choose a picture", self, Gtk.FileChooserAction.OPEN, None, None)
+        f = Gtk.FileFilter()
+        f.add_pixbuf_formats()
+        f.set_name("Pictures")
+        d.add_filter(f)
+        if d.run() == Gtk.ResponseType.ACCEPT:
+            self.wallpaper(d.get_filename())
+        d.destroy()
+
+    def taskbar(self, b):
+        self.head(b, "Taskbar")
+        self.choice(b, "Hide it", (("0", "Never"), ("1", "When a window needs the space"), ("2", "Always, until the mouse touches the edge")),
+                    value=xf("xfce4-panel", "/panels/panel-1/autohide-behavior") or "0", change=lambda v: xf("xfce4-panel", "/panels/panel-1/autohide-behavior", v, "uint"))
+        size = xf("xfce4-panel", "/panels/panel-1/size") or "40"
+        self.slider(b, "Height", 28, 64, 2, change=lambda v: xf("xfce4-panel", "/panels/panel-1/size", v, "uint"), value=int(size) if size.isdigit() else 40, show=lambda v: f"{v:.0f} px")
+        self.act(b, ("Items, position and more\u2026", lambda: subprocess.Popen(["xfce4-panel", "--preferences"])))
+
+    def panel(self, b):
+        self.head(b, "Status panel")
+        self.choice(b, "Show", (("off", "Off"), ("compact", "Compact: time, date, battery"), ("standard", "Standard"), ("advanced", "Advanced: more about the hardware")), "panel", "mode")
+        self.slider(b, "Background", .2, 1, .05, "panel", "opacity", show=lambda v: f"{v * 100:.0f}%")
+        self.slider(b, "Size", .7, 2, .05, "panel", "scale", show=lambda v: f"{v * 100:.0f}%")
+        self.switch(b, "Lock it in place, and let clicks pass through", "panel", "locked")
+        for k, t in (("battery", "Battery"), ("cpu", "Processor"), ("memory", "Memory"), ("storage", "Storage"), ("network", "Network")):
+            self.switch(b, t, "panel", "show", k)
+        self.act(b, ("Put it back", lambda: (self.put(("panel", "x"), None), self.put(("panel", "y"), None))))
+
+    def sounds(self, b):
+        self.head(b, "Sounds")
+        if not machine.sound_cards():
+            l = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, label="This computer has no sound card, so nothing will play." + (" That's normal in a virtual machine." if machine.virtual() else ""))
+            b.pack_start(l, False, False, 0)
+        self.switch(b, "Play KarasuOS sounds", "sound", "on")
+        self.slider(b, "Volume", 0, 1, .05, "sound", "volume", show=lambda v: f"{v * 100:.0f}%")
+        self.head(b, "Each sound")
+        for name, title in SOUNDS:
+            r = Gtk.Box(spacing=8)
+            c = Gtk.CheckButton(label=title, active=self.s["sound"]["events"].get(name, True))
+            c.connect("toggled", lambda w, n=name: self.put(("sound", "events", n), w.get_active()))
+            p = Gtk.Button(label="Play")
+            p.get_accessible().set_name(f"Play {title}")
+            p.connect("clicked", lambda _b, n=name: subprocess.Popen(["karasu-sound", n]))
+            r.pack_start(c, True, True, 0)
+            r.pack_end(p, False, False, 0)
+            b.pack_start(r, False, False, 0)
+
+    def about(self, b):
+        self.head(b, machine.system())
+        cpu, n = machine.processor()
+        m, d = machine.memory(), machine.disk()
+        for a, v in (("Computer", machine.model()), ("Processor", cpu and f"{cpu} ({n} threads)"), ("Graphics", ", ".join(machine.graphics() or [])),
+                     ("Memory", m and f"{m[1] / 2**30:.1f} GB"), ("Disk", d and f"{machine.size(d[0])} free of {machine.size(d[1])}"), ("Built on", "Void Linux, Xfce")):
+            if v:
+                l = Gtk.Label(label=v, xalign=0, wrap=True, selectable=True)
+                self.row(b, a, l)
+        self.head(b, "These settings")
+        self.act(b, ("Save to a file\u2026", self.export), ("Load from a file\u2026", self.load), ("Restore defaults", self.reset))
+
+    def file(self, title, action, name=None):
+        d = Gtk.FileChooserNative.new(title, self, action, None, None)
+        if name:
+            d.set_current_name(name)
+            d.set_do_overwrite_confirmation(True)
+        f = d.get_filename() if d.run() == Gtk.ResponseType.ACCEPT else None
+        d.destroy()
+        return f
+
+    def tell(self, text, ask=False):
+        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION if ask else Gtk.MessageType.INFO, text=text,
+                              buttons=Gtk.ButtonsType.OK_CANCEL if ask else Gtk.ButtonsType.OK)
+        r = d.run()
+        d.destroy()
+        return r == Gtk.ResponseType.OK
+
+    def export(self):
+        f = self.file("Save settings", Gtk.FileChooserAction.SAVE, "karasuos-settings.json")
+        if f:
+            try:
+                Path(f).write_text(json.dumps(conf.load(), indent=1), encoding="utf-8")
+            except OSError as e:
+                self.tell(f"That didn't save: {e.strerror}")
+
+    def load(self):
+        f = self.file("Load settings", Gtk.FileChooserAction.OPEN)
+        if f:
+            try:
+                data = json.loads(Path(f).read_text(encoding="utf-8"))
+                if not isinstance(data, dict) or "karasu" not in data:
+                    raise ValueError
+            except (OSError, ValueError):
+                return self.tell("That isn't a KarasuOS settings file.")
+            self.apply(conf.merge(conf.DEFAULTS, data))
+
+    def reset(self):
+        if self.tell("Restore the default settings on these pages? Your files and Karasu's memory stay as they are.", True):
+            self.apply(conf.merge(conf.DEFAULTS, {}))
+
+    def apply(self, s):
+        conf.save(s)
+        self.icons()
+        self.get_application().open(self.stack.get_visible_child_name(), self)
+
+
+class App(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="org.karasuos.Settings")
+
+    def do_activate(self):
+        self.open(sys.argv[1] if len(sys.argv) > 1 else None)
+
+    def open(self, page, old=None):
+        if old:
+            old.destroy()
+        Window(self, page if page in ("karasu", "desktop", "taskbar", "panel", "sounds", "about") else None).present()
+
+
+if __name__ == "__main__":
+    GLib.set_prgname("karasu-settings")
+    sys.exit(App().run(None))

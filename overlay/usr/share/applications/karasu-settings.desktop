@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=KarasuOS Settings
+Comment=Karasu, wallpaper, taskbar, status panel and sounds
+Exec=karasu-settings
+Icon=preferences-desktop
+Categories=Settings;DesktopSettings;
+Keywords=karasu;wallpaper;sound;theme;personalize;

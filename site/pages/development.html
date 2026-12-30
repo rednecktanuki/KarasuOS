@@ -1,0 +1,22 @@
+path: /development/
+title: Development
+heading: Development
+lead: What changed, what's next, and how to build it yourself.
+description: KarasuOS development news, what is finished and what is planned, and how to build the image from source on Void Linux.
+karasu: development
+---
+<div class="sheet"><div class="wrap">
+<div class="two"><div><h2>Working now</h2><ul><li>Boot menu, loading, login and lock screens</li><li>Desktop, status panel, sounds and settings</li><li>Karasu, offline, with optional AI on your own computer</li><li>Firewall, AppArmor and update tool</li><li>Automatic checks that keep private data out of an image</li></ul></div>
+<div><h2>Before the first public alpha</h2><ul><li>Build the 0.4.0 image and start it</li><li>Install it to an empty disk from start to finish</li><li>Try it on real laptops</li><li>Collect the source code of every package that needs it</li><li>Settle the open <a href="{{root}}legal/#open">license questions</a></li><li>Sign the release</li></ul></div></div>
+<h2>News</h2>
+<article id="rename"><h3>RavenOS is now KarasuOS</h3><p><time datetime="2026-12-30">30 December 2026</time></p><p>The project started as RavenOS. Karasu had already taken over the desktop, so the name followed. Along the way the installer got better: it asks for your own account, refuses the public live password, removes the live user, and lets every computer make its own ID. The old wallpaper is replaced, and the logo is now two panes of glass.</p></article>
+<article id="desktop"><h3>The desktop she lives in</h3><p><time datetime="2026-12-29">29 December 2026</time></p><p>Karasu got twelve expressions, a speech bubble and a proper conversation window. She understands plain questions without any AI. There's a status panel in three sizes, fourteen sounds, a settings window, and a new start-up sequence.</p></article>
+<h2>Build it yourself</h2><p>You need Void Linux (glibc, 64-bit) and about 12 GB of free space. A virtual machine is fine. Building only creates files. It doesn't touch your disks.</p>
+<pre tabindex="0"><code>git clone {{repo}}
+cd KarasuOS
+sudo ./build.sh --check
+sudo ./build.sh --release</code></pre>
+<p>The first command with <code>--check</code> only confirms that every package exists.</p>
+<h2>After the alpha</h2><ul><li>Themes to switch between, and window glass</li><li>Encrypted disks and restore points</li><li>Welcome tour, gadgets and wallpapers that follow the time of day</li></ul>
+<p>Want to help? See <a href="{{root}}community/">Community</a>.</p>
+</div></div>
