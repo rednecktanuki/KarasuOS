@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Runs one of your projects in the same closed box Karasu uses:  karasu-run ~/Projects/calculator
+It has no network, sees only its own folder, and has limits on time and memory (KarasuOS Settings, Abilities)."""
+import os, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.environ.get("KARASU_SHARE", "/usr/share/karasuos") + "/python")
+import coding, tools
+if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"):
+    sys.exit(__doc__)
+try:
+    d = tools.inside(os.path.abspath(sys.argv[1]))
+    argv = coding.LANGUAGES[coding.kind_of(d)][2]
+    if not argv:
+        sys.exit("That's a website. Open index.html in the browser.")
+    if argv[0] == "./program" and not (d / "program").exists():
+        sys.exit("It hasn't been built yet.")
+    whole = coding.box(d, argv, terminal=True)
+except (tools.Trouble, tools.Unavailable) as e:
+    sys.exit(str(e))
+os.execvp(whole[0], whole)

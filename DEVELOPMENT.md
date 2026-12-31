@@ -67,3 +67,23 @@ One setting gone wrong: karasu-settings, About, Restore defaults.
 boot/ menu theme and mklive.patch    overlay/usr/share/plymouth/ loading screen    overlay/etc/runit/ start and stop
 overlay/usr/bin/karasu-desktop companion and panel    overlay/usr/share/karasuos/python/ her offline brain
 overlay/usr/share/karasuos/{dialogue,packs,commands.json,sounds}    art/ scripts that draw and make everything
+
+## Giving Karasu a new ability
+Everything she can do is a function in `overlay/usr/share/karasuos/python/`:
+| File | What it holds |
+|---|---|
+| `tools.py` | The rules, permissions, files, programs, controls, software, sums |
+| `coding.py` | The closed box (bubblewrap) and projects |
+| `web.py` | Weather, news, Wikipedia, reading pages |
+| `tasks.py` | Running, stopping, history, undo, reminders |
+| `wishes.py` | Understanding plain requests, and checking plans an AI makes |
+
+1. Write a function with `@tool(group, title, ask=..., argument="what it is")`. Return a sentence only after checking the result. Raise `Trouble` when it failed and `Unavailable` when this computer can't.
+2. Teach `wishes.one()` how people ask for it, and add an example to `tests/test_tools.py`.
+
+Programs start from fixed argument lists through `job.run`. There is no shell, and the tests refuse one.
+An AI can only pick tools from the list, its arguments are filtered, and its plans always ask first.
+
+### What it costs
+Measured on a test desktop (x86_64, 1366x768): about 66 MB of memory for her and the status panel, 85 MB after a conversation, and about 1% of one processor when idle.
+Code in the box is limited to 10 seconds of processor time and 512 MB of memory unless you change it.

@@ -10,8 +10,6 @@ ok() { echo "ok    $1"; }; no() { echo "TODO  $1"; bad=1; }
 sum=$(sha256sum "$iso" | cut -d' ' -f1); size=$(stat -c %s "$iso")
 (cd "$dir" && sha256sum -c "$name.sha256" >/dev/null 2>&1) && ok "checksum file matches" || no "no matching $name.sha256"
 if [ -s "$dir/$name.sha256.asc" ] && gpg --verify "$dir/$name.sha256.asc" "$dir/$name.sha256" 2>/dev/null; then ok "signature is good"; else echo "note  not signed. The website must say so (signature_url stays null)"; fi
-. "$here/branding.conf"
-case $name in *"$BRAND_PRIVATE"-x86_64.iso) no "this is the private edition. It must never be published" ;; *"$BRAND_PUBLIC"-x86_64.iso) ok "public edition" ;; *) no "the name does not say which edition this is" ;; esac
 [ "$size" -lt 2147483648 ] && ok "small enough for a GitHub release" || no "2 GiB or more: too big for one file in a GitHub release"
 grep -qs '^All checks passed' "$here/report/audit.txt" && ok "private data check passed" || no "report/audit.txt is missing or has failures"
 [ -s "$here/report/sbom.spdx.json" ] && [ -s "$here/report/packages.tsv" ] && ok "package list and SBOM exist" || no "report/ has no package list"

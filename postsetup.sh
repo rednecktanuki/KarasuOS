@@ -8,12 +8,6 @@ if [ -f "$grub" ] && ! grep -q 'apparmor=1' "$grub"; then
 	sed -i -E 's/^(GRUB_CMDLINE_LINUX_DEFAULT=")(.*)"/\1\2 apparmor=1 security=apparmor"/' "$grub"
 	grep -q 'apparmor=1' "$grub" || { echo "could not switch AppArmor on in $grub" >&2; exit 1; }
 fi
-# The old Hyper-V display driver must also stay off while an installed system starts.
-# /etc/modprobe.d is not part of the start files the installer makes, so it goes here as well.
-if [ -f "$grub" ] && ! grep -q 'modprobe.blacklist=hyperv_fb' "$grub"; then
-	sed -i -E 's/^(GRUB_CMDLINE_LINUX_DEFAULT=")(.*)"/\1\2 modprobe.blacklist=hyperv_fb"/' "$grub"
-	grep -q 'modprobe.blacklist=hyperv_fb' "$grub" || { echo "could not switch hyperv_fb off in $grub" >&2; exit 1; }
-fi
 if [ -f "$grub" ] && ! grep -q KarasuOS "$grub"; then
 	# An installed system waits 2 seconds, or shows its menu when Esc is pressed.
 	# Recovery entries stay in the menu and always show their messages.

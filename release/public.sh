@@ -2,8 +2,9 @@
 # After ./build.sh --release: puts everything that belongs on the release page into public/.
 # KarasuOS Lab runs this. If a source file could not be fetched, public/missing.txt says which.
 set -euo pipefail
-cd "$(dirname "$0")/.."; . ./branding.conf; iso=$BRAND_NAME-V$(<VERSION)$BRAND_PUBLIC-x86_64.iso; name=${iso%-x86_64.iso}; store=${1:-../karasuos-sources}
-[ -s "$iso" ] && [ -s report/release-build ] || { echo "not a public build: use ./build.sh --release"; exit 1; }
+cd "$(dirname "$0")/.."; iso=$(ls KarasuOS-*.iso | head -n1); name=${iso%-x86_64.iso}; store=${1:-../karasuos-sources}
+case $iso in *-Private-*) echo "$iso is a personal build. Use ./build.sh --release"; exit 1;; esac
+[ -s report/release-build ] || { echo "not a public build: use ./build.sh --release"; exit 1; }
 rm -rf public; mkdir public
 ln "$iso" "public/$iso"; cp "$iso.sha256" report/packages.tsv report/licenses.txt report/audit.txt report/sbom.spdx.json report/release-build public/
 echo "Collecting source code. The first time takes a while."

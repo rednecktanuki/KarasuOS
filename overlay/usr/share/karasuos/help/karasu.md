@@ -1,8 +1,10 @@
 # Karasu, her AI, memory and mood
-Her commands, notes, small talk and checkups always work. For real conversation she uses
+Her commands, actions, notes, small talk and checkups always work.
+What she can do for you: karasu help abilities. For real conversation she uses
 an AI model on your main PC, so that PC must be on and you must be at home.
 
   karasu setup               enter the address and key
+  karasu setup --online      use an online AI service with your own key
   karasu status              test the connection
   karasu mood chaotic        quiet, standard, companion, chaotic, professional
   karasu remember <fact>     she tells her AI, and no one else

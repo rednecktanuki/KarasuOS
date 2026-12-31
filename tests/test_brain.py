@@ -7,7 +7,7 @@ SHARE = ROOT / "overlay/usr/share/karasuos"
 os.environ.update(KARASU_SHARE=str(SHARE), XDG_CONFIG_HOME=tempfile.mkdtemp())
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(SHARE / "python"))
-import brain, conf, machine
+import brain, conf, feeling, machine
 
 ASKED = {
     "help": "help|Help!|halp|What can you do?|Show available commands.", "whoareyou": "Who are you?|who r u", "whatareyou": "What are you?",
@@ -59,8 +59,34 @@ class T(unittest.TestCase):
     def test_no_quick_repeats(self):
         said = [self.b.lines.pick("joke")[0] for _ in range(14)]; self.assertEqual(len(set(said)), 14)
 
+    def test_long_before_anything_comes_back(self):
+        for cat in ("greeting", "idle", "fact", "thanks"):
+            n = len(self.b.lines.lines[cat]); seen = [self.b.lines.pick(cat)[0] for _ in range(n)]; self.assertEqual(len(set(seen)), n, cat)
+            self.assertNotEqual(self.b.lines.pick(cat)[0], seen[-1])
+
+    def test_few_computer_jokes(self):
+        """Computers are her hobby, not her personality: small talk stays about people."""
+        about = re.compile(r"\b(bug|code|compil\w*|semicolon|server|kernel|browser tabs?|java\w*|udp|tcp|sql|cache|terminal|floppy|driver)s?\b", re.I)
+        talk = [l["t"] for c in "greeting farewell morning afternoon evening latenight startup returning shutdown idle compliment cute teasing joke thanks howareyou sad tired happy bored rare encourage".split() for l in self.b.lines.lines[c]]
+        self.assertLess(sum(bool(about.search(t)) for t in talk) / len(talk), .02)
+
+    def test_face_follows_the_words(self):
+        for text, want in {"You're right, that was my mistake.": "embarrassed", "I'm so sorry to hear that.": "crying", "Phew, nothing is lost.": "relieved", "Ooh, let me see!": "excited",
+                           "Please back up first, this can't be undone.": "suspicious", "Hmm, I'm not sure.": "confused", "Hey, you're not alone.": "relieved", "I have an idea.": "mischievous",
+                           "Let me check that for you.": "focused", "The capital of France is Paris.": "speaking"}.items():
+            self.assertEqual(feeling.cues(text)[0][1], want, text)
+        c = feeling.cues("Oh no, that was my mistake. Let me check. Phew, all fine!"); self.assertEqual([f for _, f in c], ["embarrassed", "focused", "relieved"])
+        faces = set(json.loads((SHARE / "packs/karasu-classic/pack.json").read_text())["expressions"])
+        self.assertLessEqual(set(feeling.TAGS.values()) | {f for f, _ in feeling.CLUES}, faces)
+
+    def test_feeling_words_never_reach_the_reader(self):
+        raw = "[happy] Hi there! [worried] Wait, careful. arr[0] stays"
+        for n in range(len(raw) + 1):
+            text, _ = feeling.untag(raw[:n], n == len(raw)); self.assertNotRegex(text, r"\[(h|w)", raw[:n])
+        self.assertEqual(text, "Hi there! Wait, careful. arr[0] stays")
+
     def test_casual_can_be_off(self):
-        for _ in range(60): self.assertIn(self.b.lines.pick("idle", casual=False)[0], ("...", "Hm."))
+        for _ in range(60): self.assertIn(self.b.lines.pick("idle", casual=False)[0], ("Hmm-hm-hmm~", "*hums quietly*"))
 
     def test_readings_never_left_blank(self):
         text = self.b.line("batterylow", battery=12)[0]; self.assertNotIn("{", text)
@@ -81,7 +107,7 @@ class T(unittest.TestCase):
 
     def test_pack(self):
         from struct import unpack
-        p = json.loads((SHARE / "packs/karasu-classic/pack.json").read_text()); self.assertEqual(len(p["expressions"]), 12)
+        p = json.loads((SHARE / "packs/karasu-classic/pack.json").read_text()); self.assertEqual(len(p["expressions"]), 18)
         for e in p["expressions"].values():
             self.assertEqual(list(unpack(">II", (SHARE / "packs/karasu-classic" / e["file"]).read_bytes()[16:24])), p["size"])
 
@@ -100,6 +126,6 @@ class T(unittest.TestCase):
         try: self.assertIn("don't see a battery", self.b.reply("battery").text)
         finally: machine.battery = keep
 
-    def test_no_network_or_programs(self):
-        for f in (SHARE / "python").glob("*.py"):
-            for bad in ("import socket", "urllib", "http.client", "subprocess", "os.system", "eval("): self.assertNotIn(bad, f.read_text(), f.name)
+    def test_brain_itself_starts_nothing(self):
+        for name in ("brain", "conf", "machine", "feeling"):
+            for bad in ("import socket", "urllib", "http.client", "subprocess", "os.system", "eval("): self.assertNotIn(bad, (SHARE / f"python/{name}.py").read_text(), name)

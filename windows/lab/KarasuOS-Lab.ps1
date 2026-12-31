@@ -302,10 +302,12 @@ $end.Add_Click({
 })
 $startBuild = {
     param([bool]$forAll)
-    $new = $places | Where-Object { Test-Path $_ } | ForEach-Object { Get-ChildItem $_ -Filter 'karasuos-*.tar.gz' } | Where-Object Name -match '^karasuos-[0-9.]+( \(\d+\))?\.tar\.gz$' |
+    # Private packages say so in their name, and only a public one is ever built for the public
+    $want = if ($forAll) { '^karasuos-[0-9.]+-public( \(\d+\))?\.tar\.gz$' } else { '^karasuos-[0-9.]+(-private)?( \(\d+\))?\.tar\.gz$' }
+    $new = $places | Where-Object { Test-Path $_ } | ForEach-Object { Get-ChildItem $_ -Filter 'karasuos-*.tar.gz' } | Where-Object Name -match $want |
         Sort-Object { [version](($_.Name -replace '^karasuos-([0-9.]+[0-9]).*$', '$1')) }, LastWriteTime | Select-Object -Last 1
-    if (-not $new) { return Say 'No package found' 'Download the new karasuos-....tar.gz first. I look in Downloads and on the desktop.' }
-    $what = if ($forAll) { "Build the public version from $($new.Name)?`n`nIt leaves out your own settings and Karasu's private personality, and also collects the source code. That can take an hour or two the first time. This shuts down KarasuOS if it is running." }
+    if (-not $new) { return Say 'No package found' "Download karasuos-...-$(if ($forAll) { 'public' } else { 'private' }).tar.gz first. I look in Downloads and on the desktop." }
+    $what = if ($forAll) { "Build the public version from $($new.Name)?`n`nIt has none of your own settings in it. It also collects the source code. That can take an hour or two the first time. This shuts down KarasuOS if it is running." }
     else { "Build $($new.Name)?`n`nThis shuts down KarasuOS if it is running, and takes 10 to 20 minutes." }
     if ((Ask $what) -ne 'Yes') { return }
     $script:message = $null

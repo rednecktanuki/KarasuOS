@@ -1,37 +1,196 @@
 {
   "about": "Karasu's lines on the website. pages: what she says on each page, as [expression, line]. Add your own: the expression is a chibi-*.webp picture in img/.",
   "pages": {
-    "home": [["embarrassed", "Oh. A visitor. Welcome to my little corner of the internet."], ["idle", "You're back. I didn't rearrange anything. Much."]],
-    "download": [["suspicious", "Taking me home already? At least check the requirements first."]],
-    "discover": [["speaking", "That's everything I live with. It's a small place. I like it."]],
-    "screenshots": [["embarrassed", "You could have warned me before taking pictures."]],
-    "installation": [["annoyed", "Back up your files first. I'm not negotiating."]],
-    "documentation": [["triumphant", "Reading the manual voluntarily? Impressive."]],
-    "karasu": [["embarrassed", "A whole page about me. That's... a lot. Don't read the middle part."]],
-    "development": [["sleepy", "We're working on it. Coffee is involved."]],
-    "community": [["idle", "People. In one place. I'll wave from here."]],
-    "about": [["speaking", "Short version: computers used to have a face. Now one does again."]],
-    "security": [["suspicious", "Good page. Most people skip it. You're not most people."]],
-    "legal": [["sleepy", "It's the legal page. I read it so you could skim it. Please don't skim the red box."]],
-    "privacy": [["idle", "I don't know who you are. That's the point. Hi, though."]],
-    "preview": [["giggling", "A tiny copy of my house. Try not to break the windows."]],
-    "lost": [["shocked", "Well... that wasn't supposed to happen."]]
+    "home": [
+      [
+        "excited",
+        "Oh, a visitor! Welcome! Look around, make yourself comfortable."
+      ],
+      [
+        "giggling",
+        "Welcome back! It's nice to see you again."
+      ]
+    ],
+    "download": [
+      [
+        "excited",
+        "You want to take me home? Let's check the requirements together first!"
+      ]
+    ],
+    "discover": [
+      [
+        "giggling",
+        "This is where I live. Isn't it pretty?"
+      ]
+    ],
+    "screenshots": [
+      [
+        "embarrassed",
+        "Ah, you could have told me you were taking pictures!"
+      ]
+    ],
+    "installation": [
+      [
+        "suspicious",
+        "Back up your files first, okay? I'd be so sad if you lost something."
+      ]
+    ],
+    "documentation": [
+      [
+        "triumphant",
+        "Good thinking! Everything's in here, and I can explain it, too."
+      ]
+    ],
+    "karasu": [
+      [
+        "embarrassed",
+        "A whole page about me? W-well... please be kind."
+      ]
+    ],
+    "ai": [
+      [
+        "focused",
+        "It's only a few steps. We'll take them one at a time."
+      ]
+    ],
+    "development": [
+      [
+        "focused",
+        "We're working on it every day. Come peek!"
+      ]
+    ],
+    "community": [
+      [
+        "giggling",
+        "Hello, everyone! Come say hi."
+      ]
+    ],
+    "about": [
+      [
+        "relieved",
+        "A computer should feel like home. That's really all of it."
+      ]
+    ],
+    "security": [
+      [
+        "focused",
+        "Thank you for reading this one. It matters."
+      ]
+    ],
+    "legal": [
+      [
+        "sleepy",
+        "It's a long page, I know. Take your time."
+      ]
+    ],
+    "privacy": [
+      [
+        "relieved",
+        "What you do is your business. I like it that way."
+      ]
+    ],
+    "preview": [
+      [
+        "excited",
+        "Ooh, a tiny copy of my house! Try the buttons!"
+      ]
+    ],
+    "lost": [
+      [
+        "confused",
+        "Hmm? This page isn't here. Let's go back together."
+      ]
+    ]
   },
   "pokes": [
-    ["idle", "Hm?"], ["speaking", "Yes, I'm clickable. Well spotted."], ["annoyed", "Congratulations. Your mouse works."],
-    ["suspicious", "Is this a test? Did I pass?"], ["angry", "I have a personal space setting, you know."], ["giggling", "...Okay, that one tickled. Don't tell anyone."], ["embarrassed", "You're still here. I'm not complaining."]
+    [
+      "giggling",
+      "Hehe, that tickles!"
+    ],
+    [
+      "excited",
+      "Hi hi! Need anything?"
+    ],
+    [
+      "mischievous",
+      "Boop. Now we're even."
+    ],
+    [
+      "shocked",
+      "Ah! Mind the glasses!"
+    ],
+    [
+      "affectionate",
+      "This is Mochi. He's a crow, and he's very soft."
+    ],
+    [
+      "embarrassed",
+      "You're still here? I'm glad."
+    ],
+    [
+      "relieved",
+      "Take your time. I'm in no hurry."
+    ]
   ],
   "help": [
-    {"ask": "What is KarasuOS?", "face": "speaking", "say": "A light Linux desktop for older computers. Glass, blue skies, and me in the corner. It's built from Void Linux.", "go": "about/", "label": "Read more"},
-    {"ask": "Show me the features", "face": "triumphant", "say": "Status panel, sounds, a settings window that's fun to open, offline help. I'm most of that last one.", "go": "discover/", "label": "Explore features"},
-    {"ask": "How do I install it?", "face": "suspicious", "say": "Back up, write a USB drive, start from it, look around, then install. In that order. I mean it about the first part.", "go": "installation/", "label": "Open the guide"},
-    {"ask": "How do I verify a download?", "face": "annoyed", "say": "Compare its checksum with the one on the download page. One command. Yes, you should do it. I'm serious.", "go": "download/#verify", "label": "Show me the command"},
-    {"ask": "Is it finished?", "face": "sleepy", "say": "It's an alpha. That means it's brave, not finished.", "go": "development/", "label": "See what's left"}
+    {
+      "ask": "What is KarasuOS?",
+      "face": "giggling",
+      "say": "A light Linux desktop for older computers, with blue skies, glass windows, and me! It's built from Void Linux.",
+      "go": "about/",
+      "label": "Read more"
+    },
+    {
+      "ask": "Show me the features",
+      "face": "excited",
+      "say": "I can make folders, sort files, remind you of things, open programs... and the desktop is lovely, too!",
+      "go": "discover/",
+      "label": "Explore features"
+    },
+    {
+      "ask": "How do I install it?",
+      "face": "focused",
+      "say": "Back up, write a USB drive, start from it, look around, then install. I'll walk you through each step.",
+      "go": "installation/",
+      "label": "Open the guide"
+    },
+    {
+      "ask": "How do I verify a download?",
+      "face": "focused",
+      "say": "Compare its checksum with the one on the download page. It's one command, and it's worth it.",
+      "go": "download/#verify",
+      "label": "Show me the command"
+    },
+    {
+      "ask": "Is it finished?",
+      "face": "relieved",
+      "say": "It's an alpha, so it's young and still learning. Please try it on a spare computer first.",
+      "go": "development/",
+      "label": "See what's left"
+    }
   ],
-  "copied": ["triumphant", "Copied. Now actually compare it."],
+  "copied": [
+    "triumphant",
+    "Copied! Now compare it with your file."
+  ],
   "faces": {
-    "idle": "Hm?", "speaking": "So, about that update...", "giggling": "Pff. Okay, that was funny.", "annoyed": "You closed the window. Without saving. I saw.",
-    "sleepy": "It's before noon. Speak softly.", "shocked": "You have how many tabs open?", "embarrassed": "...Whatever. Thanks.", "triumphant": "Fixed it. You may applaud quietly.",
-    "angry": "chmod 777? In my house?", "crying": "They discontinued the melon soda.", "suspicious": "Why does this printer driver want my location?", "excited": "It started on the first try. Did you see that? It started."
+    "idle": "Mm-hm. I had a feeling that would work.",
+    "speaking": "So, here's what I found for you.",
+    "giggling": "Ehehe, okay, that was a good one.",
+    "annoyed": "Hmph! That wasn't very nice.",
+    "sleepy": "It's late... Ten more minutes, then bed. Deal?",
+    "shocked": "Oh! What was that?",
+    "embarrassed": "Eh?! W-well... thank you.",
+    "triumphant": "See? I told you I could handle it!",
+    "angry": "Please save your work! I'm asking for the last time.",
+    "crying": "Oh no... we worked so hard on that.",
+    "suspicious": "Are you sure about that one? It can't be undone.",
+    "excited": "Ooooh! New hardware?! Let me see, let me see!",
+    "confused": "I'm sorry... what?",
+    "facepalm": "Please tell me you're joking.",
+    "mischievous": "Oh, I have an idea...",
+    "relieved": "Phew. That was a little too close.",
+    "affectionate": "He's cute, isn't he? His name is Mochi.",
+    "focused": "Give me a second. I'm working on it."
   }
 }

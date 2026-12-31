@@ -1,16 +1,34 @@
 # RavenOS became KarasuOS in 0.4.0. Older entries keep the old name.
 
-## 0.5.0
-- First version for everyone
-- Fixed: a system installed in Hyper-V stopped at the logo. An old display driver blocked the one the desktop needs
-- Two editions. Names ending in pblc are public. Names ending in Prv hold your own settings, and publish-check.sh refuses them
-- /etc/os-release says which edition it is
+## 0.6.0
+- Karasu can do things now. Ask in plain words: folders, finding and sorting files, programs and windows, volume, brightness, Wi-Fi, reminders, updates, installing programs, sums and units. All of this works without an AI
+- Every result is checked. She says plainly when something failed, was stopped, or isn't possible on this computer
+- KarasuOS Settings has an Abilities page with a switch for everything she may do. Running code, going online and seeing the window in front are off until you allow them
+- Installing, removing, sorting and throwing away always ask first, with the exact package or number of files. Passwords go to the system's own window
+- A Tasks window with progress and history, undo for file changes, and an emergency stop: Super+Escape, or karasu-desktop --stop
+- With an AI: she writes small programs in C, C++, Python and Bash, and simple websites, builds them, and repairs what doesn't build
+- Programs run in a closed box without a network or your files, with limits on time, memory, file size and number of processes
+- Weather, headlines, Wikipedia and web pages, with sources, once allowed
+- An online AI service can be used with your own key: karasu setup --online. It is never the default
+- Karasu AI for Windows has an installer for everyone
+- Not in yet: speech, reading the screen or pictures of it, clicking inside other programs, and an AI model on the laptop itself (4 GB is too little for a useful one)
 
-## 0.4.1 (never published, included in 0.5.0)
+## 0.5.1
+- Karasu has a new personality: warm, playful and caring, a little mischievous, and open about being an AI helper
+- 364 new lines. Small talk is about people now, not computers, and nothing is repeated until the rest has been said
+- Six new expressions: confused, facepalm, mischievous, relieved, affectionate and focused. 18 in all
+- Her face follows what she says, sentence by sentence, with or without an AI
+- Her AI names its own feelings, and is told which openings it used lately, so it repeats itself less
+- The installer says that login names must be lowercase, instead of only "invalid"
+- Personal images are called KarasuOS-...-Private, and can't be mistaken for a public one
+
+## 0.4.1
+- First version meant for everyone
 - Installed to a real disk for the first time: an HP Stream 11, with 0.4.0
 - The installer no longer lists an eMMC drive's small boot areas as disks
 - Public images come without Firefox, because of Mozilla's rules for its name. "Web Browser" in the menu gets it from Void
 - Left out: firmware for two Intel Wi-Fi cards from 2003 to 2005, which has an agreement of its own
+- Karasu AI for Windows can be shared with your laptops, on the home network only
 - release/sources.sh collects the source code of everything in an image, and release/bundle.sh packs it for GitHub
 
 ## 0.4.0

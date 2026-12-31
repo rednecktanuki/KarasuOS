@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karasu AI for Windows - KarasuOS</title>
+<meta name="description" content="Karasu AI for Windows runs a free AI model on your own PC, so Karasu on KarasuOS can have real conversations without a company&#x27;s AI service.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self' 'sha256-HYKTquGaM8lQ5kuOdZKVof738Oe9xwIRKmJg7MFnDp8='; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="canonical" href="https://rednecktanuki.github.io/KarasuOS/ai/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="KarasuOS"><meta property="og:title" content="Karasu AI for Windows - KarasuOS">
+<meta property="og:description" content="Karasu AI for Windows runs a free AI model on your own PC, so Karasu on KarasuOS can have real conversations without a company&#x27;s AI service."><meta property="og:url" content="https://rednecktanuki.github.io/KarasuOS/ai/"><meta property="og:image" content="https://rednecktanuki.github.io/KarasuOS/assets/img/social.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Karasu-chan in front of a blue sea, with the words KarasuOS, make computing personal again">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#06206e">
+<link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml"><link rel="icon" href="../assets/img/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="../assets/img/icon-180.png">
+<link rel="preload" href="../assets/fonts/nunito-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/style.css?v=e7d3c65b">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Karasu AI for Windows - KarasuOS", "url": "https://rednecktanuki.github.io/KarasuOS/ai/", "description": "Karasu AI for Windows runs a free AI model on your own PC, so Karasu on KarasuOS can have real conversations without a company's AI service.", "isPartOf": {"@type": "WebSite", "name": "KarasuOS", "url": "https://rednecktanuki.github.io/KarasuOS/"}}</script>
+<script src="../assets/karasu.js?v=e7d3c65b" defer></script>
+</head>
+<body class="inner" data-root="../" data-page="ai">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar"><div class="wrap">
+<a class="brand" href="../"><img src="../assets/img/logo.svg" alt="" width="44" height="44">KarasuOS</a>
+<nav aria-label="Main" class="wide"><ul><li><a href="../">Home</a></li><li><a href="../download/">Download</a></li><li><a href="../discover/">Discover</a></li><li><a href="../documentation/">Documentation</a></li><li><a href="../community/">Community</a></li><li><a href="../about/">About</a></li></ul></nav>
+<details class="menu"><summary>Menu</summary><nav aria-label="Main, small screen"><ul><li><a href="../">Home</a></li><li><a href="../download/">Download</a></li><li><a href="../discover/">Discover</a></li><li><a href="../documentation/">Documentation</a></li><li><a href="../community/">Community</a></li><li><a href="../about/">About</a></li></ul></nav></details>
+</div></header>
+<main id="main">
+<div class="band"><div class="wrap"><h1>Give her a bigger brain</h1><p>Run her AI on your own Windows PC, and talk to her from your KarasuOS laptop.</p></div></div><div class="sheet"><div class="wrap">
+<div class="two mid"><div><p><a class="jelly" href="../files/KarasuAI-Windows.zip" download>Download Karasu AI for Windows</a></p><p class="fine">A small zip file with the program and a readme. The AI model comes separately, on the first start.</p></div>
+<div><h2>This part is optional</h2><p>Karasu answers questions and does things for you without any AI. An AI adds open conversation, writing programs, and summaries.</p><p>What you say goes to your own PC and nowhere else.</p></div></div>
+<h2>What you need</h2><ul><li>Windows 10 or 11</li><li>About 5 GB of free memory while she's awake. A PC with 16 GB is comfortable</li><li>About 6 GB of disk space</li><li>Both computers on the same home network</li></ul>
+<h2>Set it up</h2><ol class="steps">
+<li><h3>Extract the zip file</h3><p>Right-click it and choose Extract All.</p></li>
+<li><h3>Open Install Karasu AI</h3><p>Windows may warn that it doesn't know the file, because it isn't signed. It's plain text, so you can read it first in Notepad. It puts Karasu AI on your desktop. If llama.cpp is missing, it asks before installing it with winget.</p></li>
+<li><h3>Open Karasu AI</h3><p>The first start downloads a few gigabytes, so give it time.</p></li>
+<li><h3>Let your laptops use it</h3><p>Tick <strong>Let my laptops use it (home network only)</strong> and approve the Windows prompt. Wait until it says <strong>She's awake</strong>.</p></li>
+<li><h3>Connect your laptop</h3><p>In a terminal on KarasuOS, type this. Then enter the address and the key from the window. The key doesn't show while you type.</p><pre tabindex="0"><code>karasu setup</code></pre></li></ol>
+<h2 id="safe">Keep it at home</h2><ul><li>The port opens for your own network only, and only while Windows calls it Private</li><li>Don't forward the port on your router, and don't share the key</li><li>The connection inside your home isn't encrypted, so only use it on Wi-Fi you trust</li></ul>
+<h2 id="trouble">If it doesn't connect</h2>
+<details class="q"><summary>It says "She's awake, but hidden"</summary><p>Windows treats your Wi-Fi as public. Open Settings, Network &amp; internet, Wi-Fi, choose your network's properties, and select Private network.</p></details>
+<details class="q"><summary>The laptop can't reach it</summary><p>Check that both are on the same network, and that no VPN is running on the PC. The address can change after a restart, so compare it with the one in the window and run <code>karasu setup</code> again.</p></details>
+<details class="q"><summary>She stops, or won't wake</summary><p>Low memory is the usual reason. Close a few big programs, or tick Processor only.</p></details>
+<h2>Other ways</h2><p>Any server that speaks the OpenAI chat format works. An online service does too, with your own key: <code>karasu setup --online</code>. Then what you type goes to that company, and its rules and prices apply.</p>
+<p class="fine">Check the download: its SHA-256 is <code>a82da00f85a474ddfcc947ef1101f2417871e4696fc404e21ff6a132e0f14c94</code>. The source is in the <a href="https://github.com/rednecktanuki/KarasuOS/tree/main/windows">windows folder</a>. llama.cpp and the AI model are made by others and have their own licenses.</p>
+</div></div>
+
+</main>
+<footer><div class="wrap"><div class="cols"><div><h2>Get it</h2><ul><li><a href="../download/">Download</a></li><li><a href="../installation/">Installation</a></li><li><a href="../documentation/">Documentation</a></li><li><a href="../ai/" aria-current=page>Karasu AI for Windows</a></li><li><a href="../security/">Security</a></li></ul></div><div><h2>Look around</h2><ul><li><a href="../discover/">Discover</a></li><li><a href="../screenshots/">Screenshots</a></li><li><a href="../preview/">Desktop preview</a></li><li><a href="../karasu/">Meet Karasu</a></li></ul></div><div><h2>The project</h2><ul><li><a href="../development/">Development</a></li><li><a href="../community/">Community</a></li><li><a href="../about/">About</a></li></ul></div><div><h2>Small print</h2><ul><li><a href="../legal/">Legal</a></li><li><a href="../privacy/">Privacy</a></li><li><a href="../legal/#attribution">Attribution</a></li></ul></div></div>
+<p>KarasuOS is an independent project by The Karasu Project. It is built from Void Linux packages and is not part of, or endorsed by, the Void Linux project. Linux&reg; is a registered trademark of Linus Torvalds.</p></div></footer>
+</body>
+</html>

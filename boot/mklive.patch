@@ -84,7 +84,7 @@ index dc59be7..2565256 100644
  
  # GRUB init tune for accessibility
 diff --git a/installer.sh b/installer.sh
-index 8a1ca4f..d81962c 100755
+index 8a1ca4f..0c0f5e7 100755
 --- a/installer.sh
 +++ b/installer.sh
 @@ -97,7 +97,7 @@ WIDGET_SIZE="10 70"
@@ -136,15 +136,29 @@ index 8a1ca4f..d81962c 100755
                  if [ "${_firstpass}" != "${_secondpass}" ]; then
                      INFOBOX "Passwords do not match! Please enter again." 6 60
                      unset _firstpass _secondpass _again
-@@ -686,7 +692,7 @@ menu_useraccount() {
+@@ -686,8 +692,8 @@ menu_useraccount() {
  
      while true; do
          _preset=$(get_option USERLOGIN)
 -        [ -z "$_preset" ] && _preset="void"
+-        DIALOG --inputbox "Enter a primary login name:" ${INPUTSIZE} "$_preset"
 +        [ -z "$_preset" ] && _preset=""
-         DIALOG --inputbox "Enter a primary login name:" ${INPUTSIZE} "$_preset"
++        DIALOG --inputbox "Login name, in lowercase and without spaces:" ${INPUTSIZE} "$_preset"
          if [ $? -eq 0 ]; then
              _userlogin="$(cat $ANSWER)"
+             # based on useradd(8) § Caveats
+@@ -696,9 +702,9 @@ menu_useraccount() {
+                 USERLOGIN_DONE=1
+                 break
+             else
+-                INFOBOX "Invalid login name! Please try again." 6 60
++                INFOBOX "That login name won't work. Use lowercase letters and numbers, starting with a letter, like: geek" 6 60
+                 unset _userlogin
+-                sleep 2 && clear && continue
++                sleep 4 && clear && continue
+             fi
+         else
+             return
 @@ -707,7 +713,7 @@ menu_useraccount() {
  
      while true; do

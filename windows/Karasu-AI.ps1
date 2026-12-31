@@ -1,17 +1,39 @@
 <#
   Karasu AI: starts her language model on this PC with one click.
 
-  -Install   put a "Karasu AI" shortcut on the desktop
+  -Install   copy it to %USERPROFILE%\.karasu\app, get llama.cpp if it is missing, and put a shortcut on the desktop
   -Serve     used by the window itself: runs the model in a minimized PowerShell window
 
-  The model listens only on the Hyper-V "Default Switch" address, and needs the key in %USERPROFILE%\.karasu\key.txt.
+  -ShareOn, -ShareOff   used by the window, as administrator: open or close port 8080 for the home network
+
+  The model listens on one address only: the Hyper-V "Default Switch", or this PC's home network address
+  when "Let my laptops use it" is ticked. It always needs the key in %USERPROFILE%\.karasu\key.txt.
 #>
-param([switch]$Install, [switch]$Serve, [string]$Address, [switch]$Cpu)
+param([switch]$Install, [switch]$Serve, [switch]$ShareOn, [switch]$ShareOff, [string]$Address, [switch]$Cpu)
 
 $home_ = Join-Path $env:USERPROFILE '.karasu'
 $keyFile = Join-Path $home_ 'key.txt'
 $port = 8080
+$ruleName = 'KarasuAI-HomeNetwork'
 $model = 'ggml-org/gemma-4-E4B-it-GGUF:Q4_0'
+
+# The firewall change. Only computers on the same network, and only while Windows calls it a private one.
+if ($ShareOn -or $ShareOff) {
+    Get-NetFirewallRule -Name $ruleName -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+    if ($ShareOff) { exit 0 }
+    try {
+        [void](New-NetFirewallRule -Name $ruleName -DisplayName 'Karasu AI (home network only)' -Direction Inbound -Action Allow -Protocol TCP -LocalPort $port -Profile Private -RemoteAddress LocalSubnet -ErrorAction Stop)
+    }
+    catch { exit 1 }
+    # Saying no to an old Windows pop-up leaves a rule that blocks her, and a block always wins
+    $blocks = @(Get-NetFirewallRule -Direction Inbound -Action Block -Enabled True -ErrorAction SilentlyContinue | Where-Object { ($_ | Get-NetFirewallApplicationFilter).Program -like '*\llama-server.exe' })
+    if ($blocks.Count) {
+        Add-Type -AssemblyName System.Windows.Forms
+        $a = [Windows.Forms.MessageBox]::Show("Windows Firewall has a rule that blocks llama-server, from an earlier pop-up. Your laptops can't connect while it is on.`n`nTurn that rule off?", 'Karasu AI', 'YesNo', 'Question')
+        if ($a -eq 'Yes') { $blocks | Disable-NetFirewallRule }
+    }
+    exit 0
+}
 
 # The minimized PowerShell window
 if ($Serve) {
@@ -27,15 +49,29 @@ if ($Serve) {
 }
 
 if ($Install) {
+    $app = Join-Path $home_ 'app'
+    if ($PSScriptRoot -ne $app) {
+        [void](New-Item -ItemType Directory -Force $app)
+        foreach ($f in 'Karasu-AI.ps1', 'karasu.ico', 'loading.png', 'problem.png', 'ready.png', 'stopped.png') {
+            Copy-Item -LiteralPath (Join-Path $PSScriptRoot $f) -Destination $app -Force -ErrorAction Stop
+            Unblock-File -LiteralPath (Join-Path $app $f)
+        }
+    }
+    if (-not (Get-Command llama-server -ErrorAction SilentlyContinue)) {
+        Write-Host 'Karasu AI needs llama.cpp, a free program that runs AI models on your own PC.'
+        if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { Write-Host 'Get it from https://github.com/ggml-org/llama.cpp/releases, then run this again.' -ForegroundColor Yellow }
+        elseif ((Read-Host 'Install it now with winget? [Y/n]') -notmatch '^[Nn]') { winget install --id ggml.llamacpp -e }
+    }
     $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Karasu AI.lnk'
     $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
     $s.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    $s.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}"' -f $PSCommandPath
-    $s.IconLocation = Join-Path $PSScriptRoot 'karasu.ico'
-    $s.WorkingDirectory = $PSScriptRoot
+    $s.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}"' -f (Join-Path $app 'Karasu-AI.ps1')
+    $s.IconLocation = Join-Path $app 'karasu.ico'
+    $s.WorkingDirectory = $app
     $s.Description = "Start Karasu's AI"
     $s.Save()
     Write-Host "Done. 'Karasu AI' is on your desktop." -ForegroundColor Green
+    Write-Host 'The first start downloads the AI model, a few gigabytes. That happens once.'
     exit
 }
 
@@ -62,7 +98,19 @@ function New-Key {
     $out
 }
 
+function Get-HomeNetwork {
+    # The real Wi-Fi or cable connection: not a VPN, and not a virtual machine network
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq 'Up')) {
+        $c = Get-NetIPConfiguration -InterfaceIndex $a.ifIndex -ErrorAction SilentlyContinue
+        if ($c.IPv4DefaultGateway -and $c.IPv4Address) {
+            $kind = (Get-NetConnectionProfile -InterfaceIndex $a.ifIndex -ErrorAction SilentlyContinue).NetworkCategory
+            return [pscustomobject]@{ Address = @($c.IPv4Address)[0].IPAddress; Private = "$kind" -eq 'Private' }
+        }
+    }
+}
+
 function Get-HostAddress {
+    if ($share.Checked) { return (Get-HomeNetwork).Address }
     (Get-NetIPAddress -InterfaceAlias 'vEthernet (Default Switch)' -AddressFamily IPv4 -ErrorAction SilentlyContinue | Select-Object -First 1).IPAddress
 }
 
@@ -89,7 +137,7 @@ $violet = [Drawing.Color]::FromArgb(95, 88, 189)
 
 $form = New-Object Windows.Forms.Form
 $form.Text = 'Karasu AI'
-$form.ClientSize = New-Object Drawing.Size(500, 284)
+$form.ClientSize = New-Object Drawing.Size(500, 310)
 $form.FormBorderStyle = 'FixedSingle'
 $form.MaximizeBox = $false
 $form.StartPosition = 'CenterScreen'
@@ -145,12 +193,19 @@ $labDone = Join-Path $env:ProgramFiles 'KarasuOS Lab\KarasuOS-Lab.ps1'
 $labNew = Join-Path $PSScriptRoot 'lab\KarasuOS-Lab.ps1'
 $lab = Add-Button 'KarasuOS Lab' 12 236 150 $blue
 $lab.Visible = (Test-Path $labDone) -or (Test-Path $labNew)
-$mem = Add-Label '' 178 246 310 32 8.5 $soft
+$mem = Add-Label '' 178 272 310 32 8.5 $soft
 $slow = New-Object Windows.Forms.CheckBox
 $slow.Text = 'Processor only (steadier when memory is low)'
 $slow.SetBounds(178, 218, 316, 24)
 $slow.ForeColor = $soft
 $form.Controls.Add($slow)
+$share = New-Object Windows.Forms.CheckBox
+$share.Text = 'Let my laptops use it (home network only)'
+$share.SetBounds(178, 243, 316, 24)
+$share.ForeColor = $soft
+$shareFile = Join-Path $PSScriptRoot 'home-network'
+$share.Checked = (Test-Path $shareFile) -and [bool](Get-NetFirewallRule -Name $ruleName -ErrorAction SilentlyContinue)
+$form.Controls.Add($share)
 $keyText.Font = New-Object Drawing.Font('Consolas', 11)
 
 $http = New-Object Net.Http.HttpClient
@@ -181,7 +236,8 @@ function Start-Test {
 
 function Start-Karasu {
     $script:ip = Get-HostAddress
-    if (-not $script:ip) { return Set-State 'problem' 'No Hyper-V network' 'Windows has no "Default Switch" address. Restart Windows, then try again.' }
+    if (-not $script:ip -and $share.Checked) { return Set-State 'problem' 'No home network' 'This PC is not on Wi-Fi or a network cable. Connect it, then press Start.' }
+    if (-not $script:ip) { return Set-State 'problem' 'One more step' 'Tick "Let my laptops use it" below, so KarasuOS computers in your home can reach her.' }
     $addr.Text = "http://$($script:ip):$port"
     if (-not (Get-Command llama-server -ErrorAction SilentlyContinue)) { return Set-State 'problem' 'llama.cpp is missing' 'Install it in PowerShell with: winget install llama.cpp' }
     if (Get-Engine) { $script:since = Get-Date; return Set-State 'loading' 'Checking on her...' 'Something is already running. Checking whether it is her AI.' }
@@ -228,7 +284,8 @@ function Update-State {
         $script:try = $null
         if ($code -eq 200) {
             $how = if ($slow.Checked) { ' (on the processor)' } else { '' }
-            Set-State 'ready' "She's awake" "Tested, and she can answer$how. You can minimize this window."
+            if ($share.Checked -and -not (Get-HomeNetwork).Private) { Set-State 'ready' "She's awake, but hidden" 'Laptops are blocked: Windows treats this Wi-Fi as public. Set it to Private network in Wi-Fi settings.' }
+            else { Set-State 'ready' "She's awake" "Tested, and she can answer$how. You can minimize this window." }
         }
         elseif ($code -eq 401) { Set-State 'problem' 'Wrong key' 'Another AI is running with a different key. Press Start to replace it.'; return }
         elseif (-not $slow.Checked) {
@@ -254,6 +311,26 @@ $copy.Add_Click({ if ($addr.Text) { [Windows.Forms.Clipboard]::SetText($addr.Tex
 $show.Add_Click({
     if ($script:hide) { $keyText.Text = '(hidden)'; $show.Text = 'Show'; $script:hide = $null }
     else { $keyText.Text = ([IO.File]::ReadAllText($keyFile)).Trim(); $show.Text = 'Hide'; $script:hide = (Get-Date).AddMinutes(2) }
+})
+$share.Add_Click({
+    $on = $share.Checked
+    if ($on) {
+        $a = [Windows.Forms.MessageBox]::Show("Let other computers on your home network use Karasu's AI?`n`nThis opens port $port in Windows Firewall for your own network only, never the internet. The key is still needed. Windows will ask for permission.", 'Karasu AI', 'YesNo', 'Question')
+        if ($a -ne 'Yes') { $share.Checked = $false; return }
+    }
+    $exe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $what = if ($on) { '-ShareOn' } else { '-ShareOff' }
+    $code = 1
+    try { $code = (Start-Process $exe -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "{0}" {1}' -f $PSCommandPath, $what) -ErrorAction Stop).ExitCode } catch { }
+    if ($code -ne 0) {
+        $share.Checked = -not $on
+        [void][Windows.Forms.MessageBox]::Show('Nothing was changed, because Windows did not allow it.', 'Karasu AI')
+        return
+    }
+    if ($on) { [IO.File]::WriteAllText($shareFile, 'on') } else { Remove-Item -LiteralPath $shareFile -ErrorAction SilentlyContinue }
+    Stop-Karasu
+    Start-Sleep -Milliseconds 800
+    Start-Karasu
 })
 $lab.Add_Click({
     # Opens it, or sets it up first when it is missing or older. Windows asks for administrator rights.

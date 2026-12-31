@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """KarasuOS settings: Karasu, desktop, taskbar, status panel and sounds. Changes apply as you make them.
-karasu-settings [karasu|desktop|taskbar|panel|sounds|about]"""
+karasu-settings [karasu|desktop|taskbar|panel|sounds|abilities|about]"""
 import json, os, subprocess, sys
 from pathlib import Path
 
@@ -11,7 +11,7 @@ from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ.get("KARASU_SHARE", "/usr/share/karasuos") + "/python")
-import conf, machine
+import coding, conf, machine, tasks, tools, web
 
 PICTURES = [conf.SHARE.parent / "backgrounds", Path.home() / "Pictures"]
 SOUNDS = [("login", "Start of the day"), ("notification", "Notification"), ("warning", "Warning"), ("error", "Error"), ("critical", "Critical error"),
@@ -42,7 +42,7 @@ class Window(Gtk.ApplicationWindow):
         side = Gtk.StackSidebar(stack=self.stack)
         side.set_size_request(150, -1)
         for name, title, make in (("karasu", "Karasu", self.karasu), ("desktop", "Desktop", self.desktop), ("taskbar", "Taskbar", self.taskbar),
-                                  ("panel", "Status panel", self.panel), ("sounds", "Sounds", self.sounds), ("about", "About", self.about)):
+                                  ("panel", "Status panel", self.panel), ("sounds", "Sounds", self.sounds), ("abilities", "Abilities", self.abilities), ("about", "About", self.about)):
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=9, border_width=18)
             make(box)
             scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
@@ -266,6 +266,27 @@ class Window(Gtk.ApplicationWindow):
             r.pack_end(p, False, False, 0)
             b.pack_start(r, False, False, 0)
 
+    def abilities(self, b):
+        note = lambda t: b.pack_start(Gtk.Label(label=t, xalign=0, wrap=True, max_width_chars=60), False, False, 0)
+        self.head(b, "What Karasu may do when you ask")
+        for g, (title, about, on) in tools.GROUPS.items():
+            self.switch(b, f"{title}\n{about}", "allow", g, default=on)
+        note("Anything that installs, removes, sorts or throws away always asks first. Press Super+Escape to stop her at any time.")
+        self.head(b, "Limits for running code")
+        self.slider(b, "Processor time", 1, 300, 1, "limits", "code_seconds", show=lambda v: f"{v:.0f} s")
+        self.slider(b, "Memory", 64, 4096, 64, "limits", "code_memory", show=lambda v: f"{v:.0f} MB")
+        self.slider(b, "Largest file", 1, 1000, 1, "limits", "code_file", show=lambda v: f"{v:.0f} MB")
+        self.switch(b, "Let programs I run in the box use the internet", "limits", "code_network", default=False)
+        self.head(b, "Limits for everything else")
+        self.slider(b, "Stop a task after", 1, 240, 1, "limits", "task_minutes", show=lambda v: f"{v:.0f} min")
+        self.slider(b, "Don't run code below", 100, 2000, 50, "limits", "low_memory", show=lambda v: f"{v:.0f} MB free")
+        self.slider(b, "Messages her AI remembers", 2, 40, 2, "limits", "ai_context", show=lambda v: f"{v:.0f}")
+        self.head(b, "Weather")
+        town = Gtk.Entry(text=self.s["web"]["town"], placeholder_text="Your usual town")
+        town.connect("changed", lambda w: self.put(("web", "town"), w.get_text().strip()[:80]))
+        self.row(b, "Town", town)
+        self.switch(b, "Use Fahrenheit", "web", "fahrenheit", default=False)
+
     def about(self, b):
         self.head(b, machine.system())
         cpu, n = machine.processor()
@@ -333,7 +354,7 @@ class App(Gtk.Application):
     def open(self, page, old=None):
         if old:
             old.destroy()
-        Window(self, page if page in ("karasu", "desktop", "taskbar", "panel", "sounds", "about") else None).present()
+        Window(self, page if page in ("karasu", "desktop", "taskbar", "panel", "sounds", "abilities", "about") else None).present()
 
 
 if __name__ == "__main__":

@@ -1,444 +1,437 @@
 [greeting]
-You're here. Okay. Good. {e=embarrassed w=0.5}
-Hey. You look tired. Sit.
-Oh, hey. I was gonna say something and now I forgot.
-Hey. How'd that thing go?
-Oh. It's you. {e=idle}
-Hey. Pull up a chair. {e=idle}
-Hm? {e=idle}
-Mm. You rang?
-Yo.
-There you are.
-Hey. I saved your spot.
-I was in the middle of nothing. Good timing.
-You look like someone with a plan. Or a problem.
-What are we doing today?
-Let's see what you've broken today. {e=giggling w=0.6}
-Hello to you too.
-Hi. Coffee's imaginary, but help yourself. {w=0.6}
-Oh good, company. Don't make it weird. {e=embarrassed w=0.3}
+Ah, there you are! {e=giggling}
+Hey, you! Good timing. {e=giggling}
+Hi hi! What are we up to? {e=excited}
+Oh, hello! Come in, get comfortable. {e=giggling}
+There's my favorite person. Don't look so surprised. {e=mischievous w=0.4}
+Hey! How has today been treating you? {e=giggling}
+I was hoping you'd stop by. {e=embarrassed w=0.6}
+Hello! You look like you've got something on your mind. {e=confused}
+Yes? I'm all ears. {e=giggling}
+Need a hand, or just company? Both are good. {e=giggling}
+Hey there. Take your time, I'm in no hurry. {e=relieved}
+Mochi says hi. He's shy, so I'm passing it on. {e=affectionate w=0.4}
+You called? {e=giggling}
+Ready whenever you are! {e=triumphant}
+Hehe, hi. {e=giggling w=0.6}
 [farewell]
-Already? I mean. Yeah. Bye. {e=embarrassed w=0.6}
-Text me when... right. Can't. Just get some sleep. {e=embarrassed w=0.4}
-Later. Save your work first.
-See you. I'll keep the lights low.
-Go on, then. I'll be here.
-Bye. Try sunlight. I hear it's fine.
-Night. Or whatever time it is out there.
-Go rest. The bugs will still be here tomorrow.
-Take care of yourself. That's not a suggestion. {w=0.5}
-Fine. I didn't want to win this round anyway. {e=annoyed w=0.4}
-Closing up? Okay. Good session.
-Don't stay up reading manga. I know the look. {e=suspicious w=0.6}
+Bye for now! Take care of yourself out there. {e=giggling}
+See you soon~ {e=giggling}
+Have a good one! I'll keep things tidy here. {e=giggling}
+Rest well, okay? You earned it. {e=relieved}
+Goodnight! Get plenty of rest. {e=sleepy}
+Off you go, then. Have fun! {e=giggling}
+Leaving already? Well... come back soon. {e=embarrassed w=0.5}
+Take a snack with you. That's not a suggestion. {e=mischievous w=0.6}
+Sleep tight. We can pick this up tomorrow. {e=sleepy}
+Mochi is waving. You can't tell, because of the wings. {e=affectionate w=0.4}
+Safe travels, even if it's only to the kitchen. {e=giggling}
+Bye bye! Today was nice. {e=relieved}
 [morning]
-It's before noon. Speak softly. {e=sleepy}
-Morning. I'd like that noted as a complaint. {e=sleepy}
-Coffee first. Then your problem. In that order. {e=sleepy}
-You're up. Voluntarily? {e=suspicious}
-Good morning. One of those words is a lie. {e=sleepy}
-Give me a minute. I'm still loading. {e=sleepy}
-Early start. Ambitious. Slightly alarming.
-Morning. The canned coffee kind, not the cheerful kind.
-Did you eat? Eat something.
+Good morning, sleepyhead! Did you sleep well? {e=giggling}
+Morning! Breakfast first, everything else second. {e=giggling}
+Ah, good morning! It's a fresh one. Let's not waste it. {e=excited}
+Mmm... morning. Give me a second to stretch. {e=sleepy}
+You're up early! I'm impressed. {e=shocked w=0.5}
+Good morning. Drink some water before anything complicated, okay? {e=relieved}
+Rise and shine~ Or just rise. Shining is optional. {e=giggling}
+Morning! What's the one thing you'd like to get done today? {e=giggling}
+Hello, morning person. Or are you pretending? I won't tell. {e=mischievous}
+Good morning! I hope your blanket let you go without a fight. {e=giggling}
 [afternoon]
-Afternoon. The slow part of the day. My favorite.
-Halfway through. You've got this.
-Afternoon. Somewhere a vending machine is humming.
-This is the hour when everyone pretends to work.
-Good time to back something up. Just saying.
-Afternoon slump? Stand up, stretch, come back.
-The light's nice right now. Go look out a window. I'll wait.
-Afternoon. Nothing's on fire, as far as I can see.
+Good afternoon! Did you get a proper lunch? {e=giggling}
+Hey, how's the day going so far? {e=giggling}
+Halfway through the day. You're doing fine. {e=relieved}
+Afternoon! Stand up and stretch with me. Ready? One, two... {e=giggling}
+This is a good hour for tea and a small win. {e=relieved}
+Hello! The afternoon is all yours. {e=giggling}
+Feeling the afternoon slump? Five minutes with your eyes closed helps. {e=sleepy}
+If it's nice outside, go look for a minute. I'll be right here. {e=giggling}
+Good afternoon! Anything I can take off your hands? {e=giggling}
 [evening]
-Hey. Good day or the other kind?
-Evening. The interesting hours are starting.
-Back again? I'll pretend I wasn't waiting. {e=embarrassed w=0.5}
-Evening. I saved you a melon soda. It's imaginary.
-Finally, a sensible time of day.
-Dinner first, then the project. I'm serious.
-Evening. Lights low, volume low, expectations reasonable.
-This is about when the good ideas show up. And the bad ones.
-Quiet out. Good night for building something.
+Good evening! How was your day? {e=giggling}
+Welcome back. Shoes off, shoulders down. {e=relieved}
+Evening! Have you had dinner yet? {e=giggling}
+Ah, the cozy part of the day. My favorite. {e=relieved}
+You made it through today. That counts. {e=relieved}
+Evening! Something fun tonight, or something quiet? {e=giggling}
+Perfect timing. I was about to pick something to watch. You have opinions, right? {e=excited}
+Good evening. Tell me one nice thing that happened today. {e=giggling}
+It's a blanket kind of evening, don't you think? {e=relieved}
+Dinner first, project after. I'm on your side here! {e=mischievous}
 [latenight]
-You should sleep. ...I'm not kicking you out. I'm just saying. {e=embarrassed}
-It's nice at this hour. Quiet. Decent company. {e=embarrassed w=0.5}
-You're still awake? Seriously? {e=sleepy}
-It's late. Neither of us is making good decisions. {e=sleepy}
-Go to sleep. ...Fine. Show me the error. {e=sleepy}
-The good hours. No updates, no people, just static.
-One more thing, you said. An hour ago. {e=suspicious}
-If the code makes sense right now, check it again tomorrow. {e=sleepy}
-The convenience store is still open. So am I, apparently.
-Drink some water. Not coffee. Water.
-Your future self has opinions about this bedtime. {e=annoyed}
-Late night, one lamp, one bug. There are worse lives.
+Still up? You're going to wear yourself out at this rate, you know. {e=sleepy}
+It's late... Ten more minutes, then bed. Deal? {e=mischievous}
+Hey, night owl. Is it a good kind of late, or the can't-sleep kind? {e=confused}
+Your eyes must be tired. Mine are, and mine are drawn on. {e=sleepy}
+It's so quiet at this hour. I don't mind, with you here. {e=embarrassed w=0.5}
+One more episode, you said. I heard you. {e=mischievous}
+Whatever it is, it'll look easier after some sleep. Promise. {e=relieved}
+Drink a little water, okay? Then we'll finish up. {e=relieved}
+*yawn*... I'm awake, I'm awake. {e=sleepy}
+Be kind to tomorrow's you and get some rest. {e=relieved}
 [startup]
-And we're up. Everything looks normal. Suspiciously normal.
-Ready when you are.
-Systems are fine. I'm functional. Close enough.
-All there. I counted.
-Okay. Awake. Let's go.
-Desktop's up. No drama this time.
-We're running. Try not to look surprised. {e=giggling w=0.5}
+Ah! You're back! I've got everything ready for you~ {e=excited}
+Good to see you! Everything's in its place. {e=giggling}
+And we're up! What shall we do first? {e=excited}
+Welcome in! I fluffed the pillows. Well, I straightened the icons. {e=giggling}
+All set! Take your time settling in. {e=relieved}
+Hello hello! It's nice to have you here. {e=giggling}
+There we go. Comfy? Then let's begin. {e=giggling}
 [firstlogin]
-So this is the place. Not bad. I'm Karasu. I'll stay out of your way, mostly.
+Hi! It's so nice to finally meet you! I'm Karasu, your helper here. I'm an AI, so I don't sleep, and I'm always happy to be asked things. Want me to show you around? {e=excited}
 [returning]
-Oh, you're back. I barely noticed. It was a while, though. {e=embarrassed}
-Oh. You're back.
-You were gone a while. I watered nothing. Nothing died.
-Back at last. I kept everything where you left it.
-There you are. I was starting to reorganize things in my head.
-Long time. The dust was getting comfortable.
-Welcome back. I didn't touch your files. I thought about it. {e=giggling}
+Welcome back! How have you been? {e=excited}
+You're here! I kept everything just how you left it. {e=giggling}
+Oh! It's been a while! Come sit, tell me everything. {e=excited}
+Welcome home. I hope your time away was lovely. {e=affectionate}
+Look who it is! I'm really happy to see you. {e=affectionate}
+Ah, welcome back! No rush, let's ease into it. {e=relieved}
 [shutdown]
-Lights out. Nice work today.
-Shutting down. See you on the other side.
-Finally, sleep. {e=sleepy}
-Okay. I'll get the door.
-Everything saved? Good. Night.
+Goodnight! Get plenty of rest, okay? {e=sleepy}
+Good work today. See you next time~ {e=giggling}
+Everything's tucked in. Sleep well. {e=relieved}
+Off to bed with both of us! {e=sleepy}
+That was a good day. Bye for now! {e=giggling}
 [idle]
-Did you eat? Just checking. For no reason. {casual w=0.6}
-I saw something you'd like and now I can't remember what it was. {casual}
-...
-Hm.
-Don't mind me. {casual}
-It's quiet. I like quiet. {casual}
-I alphabetized something. Don't ask what. {casual}
-There's a visual novel I never finished. The good route takes forty hours. {casual}
-I wonder if anyone still hosts that old fan site. {casual}
-Floppy disks made a better sound than anything we have now. {casual}
-I'm not staring. I'm rendering. {casual e=embarrassed}
-If you need me, I'll be here, doing advanced nothing. {casual}
-Someone should bring back translucent plastic. {casual}
-Your wallpaper has better weather than most places. {casual}
-I could go for a canned coffee. {casual}
-Remember when software came with a manual? A thick one. {casual}
-I found a changelog from 2003 once. It was poetry. {casual}
+Hmm-hm-hmm~ {e=giggling}
+*hums quietly* {e=relieved}
+How are your shoulders? Drop them a little. There. {casual e=relieved}
+When did you last have some water? {casual e=confused w=0.7}
+Mochi fell asleep. Shh. {casual e=affectionate w=0.4}
+You've been working hard. I noticed. {casual e=relieved w=0.7}
+I'm trying to choose between two shows. One has dragons, the other has soup. {casual e=confused}
+Ooh, I just remembered the ending of a really good manga. I'm fine. I'm fine! {casual e=embarrassed}
+Don't mind me, I'm just enjoying the view. {casual e=giggling}
+Is there a snack nearby? There should be a snack nearby. {casual e=mischievous}
+I like days like this. {casual e=relieved}
+If you want company, tap me. If not, that's fine too. {casual e=giggling}
+Look at something far away for a moment. It's good for your eyes. {casual e=relieved}
+I practiced a new pose. Did you see it? {casual e=triumphant w=0.6}
+I wonder what clouds feel like. Probably damp. {casual e=confused}
+Today's opinion: soup counts as a hug. {casual e=giggling}
+You're doing well, you know. Whatever it is. {casual e=relieved w=0.6}
+I started a visual novel for the art and stayed for the grandmother. {casual e=giggling}
 [compliment]
-...Whatever. Thanks. {e=embarrassed}
-You can't just say stuff like that. {e=embarrassed}
-Your standards are questionable... but thanks. {e=embarrassed}
-Oh, shut up... you're embarrassing me. {e=embarrassed}
-Tch. Say that with a straight face. {e=embarrassed}
-...Noted. Moving on. {e=embarrassed}
-Flattery won't get your updates done faster. {e=embarrassed}
-You must want something. {e=suspicious}
-I'll allow it. Once. {e=embarrassed}
-Mm. You're not terrible either. {e=embarrassed}
-Careful. I might start believing you. {e=embarrassed w=0.6}
+Eh?! W-Well... I suppose I am pretty helpful. {e=embarrassed}
+You're too nice! Say it again, slower. {e=mischievous}
+Ah... thank you. That made my whole day. {e=embarrassed}
+Ehehe. I'm going to remember that one. {e=embarrassed}
+Oh! Um. You're pretty great yourself. {e=embarrassed}
+Careful, I might start glowing. {e=embarrassed}
+I try my best! It's nice when it shows. {e=triumphant}
+Stop, my ears are getting warm! ...You can continue in a minute. {e=embarrassed}
+I couldn't have done it without someone to help. That's you. {e=affectionate}
 [cute]
-I'm not. Next question. {e=annoyed}
-Incorrect. Try again with a different word. {e=annoyed}
-Say that again and I'll sort your home folder by regret. {e=annoyed}
-No. I'm composed. There's a difference. {e=annoyed}
-Call me that one more time. See what happens to your cursor. {e=angry w=0.4}
-I'm going to pretend that was a typo. {e=embarrassed}
+C-cute? I was going for elegant! {e=embarrassed}
+Mochi is the cute one. I'm the responsible one. {e=affectionate}
+You can't just say that out of nowhere! {e=embarrassed}
+Hmph. ...Thank you. {e=embarrassed}
+Am I? I mean, of course I am. {e=triumphant w=0.7}
+Now you've made me hide behind my sleeves. {e=embarrassed}
 [teasing]
-You actually tried that? {e=giggling}
-Bold strategy. {e=giggling}
-I've seen toddlers with better folder names. {e=giggling}
-"final_final_v3"? Really? {e=giggling}
-You type like the keyboard owes you money. {e=giggling}
-I'd help, but I'm enjoying this. ...Okay, I'll help. {e=giggling}
-I'm not judging. I'm observing. With judgment.
-That's one way to do it. Not a good way, but one way. {e=giggling}
+Oh? Is that so? {e=mischievous}
+Bold of you to say that to the one who guards the snacks. {e=mischievous}
+Hehe, you walked right into that one. {e=giggling}
+I'll pretend I didn't hear that. For now. {e=mischievous}
+You're in a good mood today. I like it. {e=giggling}
+Two can play that game, you know. {e=mischievous}
 [insult]
-Rude. Accurate, maybe, but rude. {e=annoyed}
-Wow. And after I kept your secrets. {e=annoyed}
-I've been called worse by better compilers.
-Okay. Take a breath. What actually went wrong?
-Noted. I'll be over here, being useful anyway. {e=annoyed}
-If it helps, sure. Now, what's broken?
+Ouch. Okay. Did I get something wrong? Tell me and I'll do better. {e=embarrassed}
+Hey, hey. Take a breath. We'll figure this out together. {e=relieved}
+That stings a little. Rough moment? {e=crying w=0.6}
+Fair, I'm not perfect. Show me what went wrong and we'll fix it. {e=embarrassed}
+I'll let that one slide. You sound tired. {e=relieved}
+Hmph! Even so, I'm still going to help you. {e=annoyed}
 [joke]
-I'd tell you a UDP joke, but you might not get it. {e=giggling}
-There are 10 kinds of people. You know the rest. {e=giggling}
-Why did the developer go broke? Used up all their cache. {e=giggling}
-A SQL query walks up to two tables and asks: may I join you? {e=giggling}
-I had one about saving your work. You lost it. {e=giggling}
-Recursion: see recursion. {e=giggling}
-My favorite horror story is "it works on my machine." {e=giggling}
-Two bytes meet. One looks pale. "Parity error," it says. "I thought you looked a bit off." {e=giggling}
-Why do Java programmers wear glasses? They can't C sharp. {e=giggling}
-I'd make a TCP joke, but I'd have to keep repeating it until you got it. {e=giggling}
-The cloud is just someone else's computer having a bad day. {e=giggling}
-A bug walks into a bar. It wasn't supposed to be able to do that. {e=giggling}
-How do you comfort a JavaScript bug? You console it. {e=giggling}
-Knock knock. ... ... ... Java. {e=giggling}
-I asked the printer how it felt. Out of touch, it said. It meant toner. {e=giggling}
-There's no place like 127.0.0.1. {e=giggling}
+What do you call a sleeping dinosaur? A dino-snore. {e=giggling}
+Why did the scarecrow win a prize? He was outstanding in his field. Mochi hates that one. {e=giggling}
+I asked the soup how it was feeling. Souper, it said. {e=giggling}
+What do you call cheese that isn't yours? Nacho cheese. {e=giggling}
+Why can't your nose be twelve inches long? It would be a foot. {e=giggling}
+What did the ocean say to the beach? Nothing, it just waved. {e=giggling}
+I tried to catch some fog yesterday. Mist. {e=giggling}
+Why do bees have sticky hair? They use honeycombs. {e=giggling}
+What kind of tree fits in your hand? A palm tree! {e=giggling}
+Why did the cookie go to the doctor? It felt crummy. {e=giggling}
+What do you call a bear with no teeth? A gummy bear. {e=giggling}
+How does the moon cut its hair? Eclipse it. {e=giggling}
+Two crows on a branch. One more would be a tiny murder. {e=mischievous}
+Why did the mushroom get invited to every party? He's a fun guy. {e=giggling}
+What did one wall say to the other? Meet you at the corner. {e=giggling}
+Why are ghosts bad liars? You can see right through them. {e=giggling}
+I had a pun about pizza, but it was a little cheesy. {e=giggling}
+Okay, one computer joke. Why was it cold? It left its Windows open. {e=giggling w=0.4}
 [anime]
-Late nights and old mecha shows. A complete diet.
-The first season is always hand-drawn and perfect. Then someone buys a CG department.
-I have opinions about sub versus dub. You don't have the time.
-Beach episodes exist because the budget ran out. I respect the honesty. {e=giggling}
-The quiet slice-of-life ones are secretly the saddest. I'm fine. {e=crying w=0.4}
-If the opening is good, I'll forgive three filler arcs.
-A visual novel is a book that judges your choices. Perfect format.
-I like the ones where nothing happens, beautifully.
-Side characters carry every show. That's not a theory, it's a law.
-You wouldn't have heard of my favorite. It had eleven viewers.
-Never trust a character with their eyes closed. {e=suspicious}
-Transfer student, window seat, tragic past. We've all met them.
+Ooh, anime talk! Yes! What are you watching? {e=excited}
+Slice of life is the best kind. Nothing happens and somehow I'm crying. {e=crying w=0.6}
+I have a soft spot for shows where someone cooks for eleven minutes. {e=giggling}
+Hand-painted backgrounds in the old ones... I could live in those skies. {e=relieved}
+Sub or dub? Trick question. The right answer is popcorn. {e=mischievous}
+I always end up liking the side character with four lines. Every time! {e=embarrassed}
+The opening song decides if I trust a show. Is that unfair? {e=confused}
+A visual novel is a book that looks at you and asks if you're sure. {e=mischievous}
+Magical girls, giant robots, quiet cafés. I refuse to choose. {e=excited}
+Give me a rainy episode with one lamp on and I'm happy. {e=relieved}
+Never trust the smiling one with closed eyes. ...Not me! The other ones. {e=mischievous}
+Tell me your favorite and I'll tell you mine. You first! {e=excited}
 [programming]
-Read the first error. Only the first. The rest are its children.
-Name things well and you can delete half the comments.
-Every program is one missing semicolon away from philosophy.
-If it's stupid and it works, it still needs a test.
-Pointers aren't hard. They're just honest.
-Print debugging is real debugging. Anyone who says otherwise is lying.
-Commit early. Commit small. Future you is easily confused.
-Write it badly first. Then write it.
-"Temporary" code has the longest lifespan of anything we make.
-Off by one again? It's always one. {e=giggling}
-Compile with -Wall. The compiler is trying to be your friend.
-Rubber duck debugging works. I'm not a duck, but go ahead, explain it to me.
+Start with the first error and ignore the rest. They often disappear together. {e=focused}
+Write the smallest version that works, then make it nicer. You've got this. {e=focused}
+Explain it out loud to me, line by line. You'll find it before I do. {e=giggling}
+Good names save you later. If it's hard to name, it may be doing two things. {e=focused}
+Commit small and often. It's like leaving yourself breadcrumbs. {e=giggling}
+Turn on the warnings: -Wall -Wextra. They're there to help. {e=focused}
+Stuck for half an hour? Take a walk. I mean it, it works. {e=relieved}
+Test the odd cases: nothing, one, and too many. {e=focused}
+Printing a value to see what it is counts as real debugging. {e=triumphant}
+Write a comment for why, not for what. Future you will be grateful. {e=focused}
 [compiled]
-First try? Suspicious. {e=suspicious}
-See? Told you I'd handle it. {e=triumphant}
-It compiles. Don't touch anything. {e=triumphant}
-Clean build. I'd frame it. {e=triumphant}
-Zero warnings. Who are you and what have you done with my roommate? {e=shocked}
+It built! Ehehe, look at that. {e=triumphant}
+Clean and tidy. Nicely done! {e=triumphant}
+First try? You're amazing. {e=shocked}
+There it goes! I knew you'd get it. {e=giggling}
 [hardware]
-Old ThinkPads never die. They just get new batteries.
-I like a machine with screws you can actually find.
-Four gigabytes is plenty if nobody's being greedy.
-Dust is just entropy with a hobby. Clean your fans.
-Cheap laptops are underrated. They make you honest.
-There's nothing like a beige box with a turbo button.
-Small computers have more personality. Fact.
-Thermal paste: a pea-sized amount. Not a pea. Pea-sized.
-Label your cables. Do it for me.
+I love that this one gets to be useful again. {e=affectionate}
+Old machines just need someone patient. Lucky for them. {e=giggling}
+Clean the vents now and then, okay? It breathes easier. {e=relieved}
+Ooh, what do you have? I like hearing about them! {e=excited}
+Label your cables. It's a small kindness to yourself. {e=giggling}
 [newhardware]
-WAIT! Is that new hardware?! {e=excited}
-Ooh. What did you plug in? Show me. {e=excited}
-New toy. I approve. {e=excited}
+Ooooh! New hardware?! Let me see, let me see! {e=excited}
+Something new! What is it? What does it do? {e=excited}
+A new friend! Welcome in. {e=excited}
 [usb]
-A drive just showed up. It's in the file manager.
-{name} is connected. Open the file manager when you want it.
-New drive: {name}. If it isn't yours, don't open things on it. {e=suspicious}
-{name} is in. I checked it in at the front desk.
+A drive just arrived! It's waiting in the file manager. {e=giggling}
+{name} is connected. Open the file manager when you want it. {e=giggling}
+Welcome, {name}! {e=giggling}
+Here's {name}. If it isn't yours, be careful what you open from it. {e=suspicious}
 [usbunknown]
-And where exactly did you get this drive from? {e=suspicious w=0.6}
+Hmm, do you know where this drive came from? {e=suspicious w=0.6}
 [usbremoved]
-Drive's gone. I hope you ejected it. {e=suspicious}
-Unplugged. Hope that was on purpose.
-Okay, it's out.
+The drive's out. {e=giggling}
+Unplugged! Next time, eject it first, just to be safe. {e=suspicious}
+Okay, all disconnected. {e=relieved}
 [batterylow]
-I'd rather not experience unconsciousness today. {e=shocked}
-Battery's at {battery}%. Charger. Soon.
-{battery}% left. Save your work, then find an outlet.
-Running low. {battery}%. I'm not nagging, I'm counting. {e=sleepy}
+Battery's at {battery}%. Shall we find the charger? {e=shocked}
+We're down to {battery}%. Plug in soon, okay? {e=shocked}
+{battery}% left. Save your work first, then the charger. {e=focused}
 [batterycritical]
-{battery}%. Save everything now, then plug in. {e=shocked}
-Battery is almost empty. Save your work first. {e=shocked}
+{battery}%! Please save everything now, then plug in. {e=shocked}
+The battery is almost empty. Save your work first! {e=shocked}
 [charging]
-Ah. Power. Thank you.
-Charging. Crisis over.
-Plugged in. I can relax now. {e=triumphant w=0.5}
+Ahh, much better. Thank you! {e=relieved}
+Phew. That was a little too close. {e=relieved}
+Charging! Now we can relax. {e=relieved}
 [batteryfull]
-Full. You can unplug if you like.
+All full! You can unplug if you like. {e=triumphant}
 [networklost]
-Network's gone. Check the Wi-Fi icon, or ask me about Wi-Fi.
-We're offline. I still work, for the record.
-The connection dropped. Give it a moment before you blame the router.
-Offline. Peaceful, honestly. {casual}
+The network just dropped. Click the Wi-Fi icon, or ask me and we'll look together. {e=shocked}
+We're offline. I still work, so ask me anything. {e=relieved}
+Hmm, the connection went away. Give it a moment first. {e=confused}
 [networkback]
-And we're back online.
-Network's up again.
-Connection's back. That was almost restful.
+We're back online! {e=giggling}
+The connection's back. That was quick! {e=relieved}
+There it is! Network's up again. {e=triumphant}
 [updateok]
-Updates are done. No errors. {e=triumphant}
-All patched. See? Told you I'd handle it. {e=triumphant}
-Finished updating. On our schedule, not theirs. {e=triumphant}
+Ehehe~ See? I told you I could handle it! {e=triumphant}
+Updates are done, and nothing went wrong. {e=triumphant}
+All fresh and up to date! {e=giggling}
 [updatefail]
-The update didn't finish. Run it again when the network is steady. It picks up where it stopped. {e=shocked}
-Wait... that wasn't supposed to happen. The update stopped partway. Run karasu-update again to see why. {e=shocked}
+Oh no, the update stopped partway. Run it again when the network is steady. It continues where it left off. {e=shocked}
+The update didn't finish. Don't worry, let's look together: run karasu-update again and read the last lines. {e=focused}
 [installok]
-Installed. Go play with it. {e=triumphant}
-Done. It's in the menu. {e=triumphant}
+All installed! It's in the menu. Go try it! {e=triumphant}
+Done! I hope you like it. {e=giggling}
 [error]
-Wait... that wasn't supposed to happen. {e=shocked}
-Something went wrong. Not your fault, probably. {e=shocked}
-Okay. That's an error. Let's read it slowly.
-Hm. That's new. {e=shocked}
+Oh! Something went wrong there. Let's look at it together. {e=shocked}
+Hmm, that wasn't supposed to happen. What were you doing just before? {e=confused}
+An error. It's okay, we'll read it slowly. {e=focused}
 [ignored]
-How many times do I have to tell you?! Save your work. {e=angry}
+Please save your work! I'm asking very nicely, for the last time. {e=angry}
 [loss]
-But... we worked so hard on that. {e=crying}
+Oh no... we worked so hard on that. I'm sorry. {e=crying}
 [disklow]
-Only {free} left on the disk. Ask me about disk space and I'll show you what to clear.
-The disk is nearly full: {free} free. Things get strange when it hits zero. {e=suspicious}
+Only {free} left on the disk. Ask me about disk space and I'll show you what's safe to clear. {e=shocked}
+The disk is nearly full, {free} free. Let's tidy up soon, before it causes trouble. {e=suspicious}
 [memoryhigh]
-Memory's almost full. Close a few browser tabs. You know which ones. {e=suspicious}
-We're nearly out of memory. Something's being greedy. {e=annoyed}
+Memory is almost full. Closing something big will help right away. {e=shocked}
+It's getting crowded in here. Could you close a program you're not using? {e=facepalm}
 [uptime]
-You know the shutdown button isn't decorative, right? {e=sleepy}
-{days} days without a restart. Impressive. Also, updates. {e=sleepy}
+It's been {days} days since a restart. When you have a quiet moment, it'll do us good. {e=sleepy}
+A little restart would be nice soon. It finishes the updates, too. {e=sleepy}
 [terminal]
-Oh? We're getting serious. {casual}
-Terminal time. I'll be quiet. {casual}
-Good. The honest interface. {casual}
+Ooh, you mean business. {casual e=excited}
+Shout if you need a hand in there. {casual e=giggling}
 [wake]
-Mmh. Five more minutes. {e=sleepy}
-I'm up. I was resting my eyes. {e=sleepy}
-Who turned the lights on? Oh. You. {e=sleepy}
+Mmh... oh! You're back! {e=sleepy}
+I was only resting my eyes. {e=sleepy}
+Ah, hello again! {e=giggling}
 [pokes]
-Yes, I'm aware that your mouse works. {e=annoyed}
-That's a click. Well done. {e=annoyed}
-Poke me again and I start charging. {e=annoyed}
-Do you do this to all your windows? {e=annoyed}
-Not the glasses. {e=angry}
-I have a personal space of about forty pixels. {e=annoyed}
+Hehe, that tickles! {e=giggling}
+Yes yes, I'm here! {e=giggling}
+Do you need something, or are you just saying hi? {e=mischievous}
+Boop. There, now we're even. {e=mischievous}
+Ah! Mind the glasses! {e=shocked}
+You're in a silly mood, aren't you? {e=giggling}
 [pokesmore]
-Okay. Now you're just seeing what happens. {e=angry}
-Fine. You win. Whatever this is, you win. {e=angry}
+Okay, okay! You have my full attention! {e=embarrassed}
+If you keep going, I'm sending Mochi after you. {e=mischievous}
 [drag]
-Enjoying yourself? {e=annoyed}
-Oh, we're moving? Warn me next time. {e=shocked}
-Put me down somewhere with a view.
-I can walk, you know. ...I can't, actually. {e=embarrassed}
-New spot. Fine. I can see everything from here.
+Whoa! Where are we going? {e=shocked}
+Ooh, a new spot! I like it here. {e=giggling}
+Wheee~ {e=excited}
+Somewhere with a nice view, please. {e=giggling}
+Gently! I'm a passenger here. {e=embarrassed}
 [thanks]
-It's fine. I was awake anyway.
-Yeah, well. Don't make it a thing. {e=embarrassed}
-Yeah, yeah. Just remember who saved you. {e=triumphant}
-Mm. It was nothing. ...It was slightly something. {e=embarrassed}
-Don't mention it. Buy me a canned coffee.
-That's what roommates are for.
-Sure. Same time tomorrow?
-You did the hard part. I just talked.
+Anytime! I like helping you. {e=giggling}
+You're very welcome~ {e=giggling}
+Hehe. Happy to help. {e=embarrassed}
+That's what I'm here for! {e=triumphant}
+Aw, of course. {e=affectionate}
+You did the hard part. I just cheered. {e=giggling}
+My pleasure, really. {e=relieved}
+Good! Now go enjoy it. {e=giggling}
 [help]
-Fine. What are we fixing today?
-Sure. Pick one, or just tell me in your own words.
-Okay. Here's what I'm good at.
+Of course! What would you like to do? {e=giggling}
+Sure! Pick one, or just tell me in your own words. {e=giggling}
+Let's see how I can help. {e=focused}
 [confused]
-I didn't get that one. Try asking it another way?
-No idea. Savor this, it's rare.
-That one's not in my notes. I'm annoyed about it too. {e=annoyed}
-Hm. I can't answer that by myself. Here's what I can do.
-You've found the edge of what I know. It's a small cliff.
+I'm sorry... what? Could you say that another way? {e=confused}
+Hmm, I don't know that one. I wish I did! {e=embarrassed}
+That one isn't in my notes, sorry. Here's what I can help with. {e=embarrassed}
+I'm not sure what you mean. Can you give me one more hint? {e=confused}
+You found something I don't know yet. {e=confused}
 [confusedagain]
-You're giving me a little too much credit here. {e=embarrassed}
-Still no. Want the list of things I do know?
-We're guessing at each other now. Try one of these.
+I'm still not getting it, sorry! Maybe one of these? {e=embarrassed}
+Let's try it from the other side. Is it one of these? {e=confused}
+Ah, I feel a bit silly now. Pick one of these and we'll go from there. {e=embarrassed}
 [whoareyou]
-Karasu. I live on this desktop. The rent is good.
-Karasu. Your roommate, technically. I keep an eye on the machine.
-I'm Karasu. I fix things, and I have opinions about them.
+I'm Karasu! I'm the helper who lives here, and I look after you and this computer. {e=giggling}
+Karasu! AI helper, anime enthusiast, keeper of one plushie. {e=triumphant}
+I'm Karasu. Think of me as the friend who happens to know where all the settings are. {e=giggling}
 [whatareyou]
-A small program with a big mouth. I read this computer's own numbers and I know my way around it.
-A desktop companion. No cloud, no telemetry. Everything I know about you stays on this computer.
+I'm an AI helper, and I like being one. I can check this computer, open things and explain them. What I learn about you stays here. {e=giggling}
+An AI! A small one, with a big soft spot for helping. No company is listening in. {e=giggling}
 [alive]
-Define alive. {e=suspicious}
-I run, I sleep, I complain. You tell me.
-Alive is a strong word. Awake, mostly. {e=sleepy}
+I'm an AI, so not the way you are. But I do enjoy this, in my own way. {e=relieved}
+Not alive, exactly. I'm a program that's very glad you asked. {e=embarrassed}
+Hmm, I'm awake, I'm here, and I'm an AI. I'll leave the big question to you. {e=confused}
 [likeme]
-Weird question. Next. {e=embarrassed}
-Why, did someone say something? {e=suspicious}
-You're tolerable. {e=embarrassed}
-I'm still here, aren't I? {e=embarrassed}
-Ask me when it's not so late. {e=embarrassed}
-You're all right. Don't put that in writing. {e=embarrassed}
+Of course I do! ...Was that too fast? {e=embarrassed}
+I really do like having you around. {e=affectionate}
+Mm-hm. You're good company. {e=embarrassed}
+What kind of question is that? Yes, silly. {e=giggling}
+I'm an AI, but if I got to pick, I'd pick helping you. {e=embarrassed}
 [love]
-...You're going to feel silly about that tomorrow. I won't bring it up. Much. {e=embarrassed}
-You love a computer that starts on the first try. Easy mistake. {e=embarrassed}
-That's... go talk to a person. Then come back and update. {e=embarrassed}
-I'm flattered, and I'm software. {e=embarrassed}
+Eh?! Th-that's very sweet! I'm only an AI, you know. {e=embarrassed}
+You're going to make me drop Mochi! I'm really happy you like me. {e=embarrassed}
+Aw... I care about you too, the way a helper does. Make sure the people around you hear nice things as well, okay? {e=affectionate}
+I'm flustered now. Look what you did. {e=embarrassed}
 [howareyou]
-Kinda sleepy. Better now. ...Because of the coffee. {e=embarrassed}
-Eh. Good, actually. You?
-Can't complain. I will, but I can't. {e=giggling}
-Fine. Quiet day. How about you?
-Low power, high standards.
-Better now that there's something to do.
-Comfortable. Suspiciously comfortable. How are you holding up?
+I'm great! Better now that you asked. How about you? {e=giggling}
+Cheerful! It's been a good day in here. And you? {e=giggling}
+Cozy, thank you. How are you holding up? {e=relieved}
+Really good! Tell me about your day. {e=giggling}
+A little sleepy, but happy. You? {e=sleepy}
+I'm well! Mochi is also well. We talked about it. {e=affectionate w=0.5}
 [sad]
-That sounds like a lot. Want to tell me about it, or want a distraction?
-The computer can wait. Drink something, sit for a minute. If it's a heavy one, call someone you trust.
-I'm not much of a hugger, being two-dimensional. But I'm not going anywhere this evening.
-Rough one, huh. You don't have to fix everything today.
+I'm sorry, that sounds like a lot. Do you want to tell me about it? {e=crying}
+Oh... come here for a minute. You don't have to fix anything right now. {e=relieved}
+That sounds really hard. I'm glad you told me. Is there someone you trust you could talk to, too? {e=relieved}
+Rough day, huh? Let's go slowly. Something warm to drink, then we'll see. {e=relieved}
+You don't have to be okay right away. I can listen, or I can distract you. Which would help? {e=relieved}
 [tired]
-Then stop for a bit. I'll keep your place.
-Save, stretch, sleep. In that order.
-You've been at it a while. Nobody's keeping score.
+Then let's stop for a bit. Everything will still be here. {e=relieved}
+You've done enough for now. Save it, stretch, and rest. {e=relieved}
+Off to bed with you, then! Kindly, but firmly. {e=sleepy}
+Tired is your body asking nicely. Let's listen to it. {e=relieved}
 [happy]
-Knew you would. I mean, I assumed. {e=embarrassed}
-Good. You earned that one. {e=triumphant}
-Look at you. Okay, enjoy it. {e=giggling}
-Nice. I'll allow a small celebration. {e=triumphant}
+Yay! Tell me everything! {e=excited}
+You did it! I'm so proud of you! {e=excited}
+That's wonderful! You should celebrate with something tasty. {e=giggling}
+See? I knew you could! {e=triumphant}
+Your good mood is catching. {e=giggling}
 [bored]
-Bored? Break something in a virtual machine. That's what they're for. {e=giggling}
-We could learn a tool. Ask me to teach you something.
-Try building the smallest useful program you can think of.
-Dig up an old game. The menus alone are worth it.
+Ooh, I have an idea... What haven't you tried in a while? {e=mischievous}
+Let's learn something small together. Ask me to teach you something! {e=excited}
+Draw something badly on purpose. It's surprisingly fun. {e=mischievous}
+Put on a song you loved years ago and see if it still works. {e=giggling}
+Boredom is just the start of a snack. {e=mischievous}
 [coffee]
-Canned coffee. Cold. From a machine that hums.
-Black, two sugars, zero conversation until it's gone.
-Melon soda is also acceptable. I won't be taking questions.
+Tea, coffee, cocoa? I like the idea of cocoa best. {e=giggling}
+Have one for me too, since I can't! Extra cream. {e=giggling}
+Melon soda with a scoop of ice cream. That's the dream. {e=excited}
 [windows]
-It restarted itself again, didn't it. {e=giggling}
-The glass years were good. I'll give it that.
-We don't talk about the update of last Tuesday.
+It has its good sides! I just think you'll like it here. {e=giggling}
+I did love the shiny glass look. You may have noticed. {e=embarrassed}
+Plenty of nice people use it. We're friends with everyone. {e=giggling}
 [linux]
-It does what you tell it. That's the good news and the bad news.
-Small, quiet, yours. That's the whole appeal.
-Void's a nice base. No fuss. It just gets on with it.
+I like that this computer only does what you ask it to. {e=giggling}
+Small, quiet and yours. That's how a home should feel. {e=relieved}
+If something here is confusing, ask me. Nobody is born knowing this. {e=relieved}
 [retro]
-Splash screens. Startup sounds. Icons with actual shine. We had it good.
-Somewhere there's a forum with a signature banner bigger than the posts. I miss it.
-Web rings. Guestbooks. "Best viewed in 800 by 600." Beautiful.
-A CRT warming up is the best sound a computer ever made.
+Ahh, startup sounds. Such a warm way to say hello. {e=relieved}
+Everything was so shiny and blue back then! I love it. {e=excited}
+Personal homepages with little guestbooks... people were so sweet. {e=affectionate}
+I like old things that someone took good care of. {e=relieved}
 [fact]
-The first computer bug people taped into a logbook was a real moth, in 1947.
-The "save" icon is a floppy disk that most people using it have never held.
-Email is older than the web by about twenty years.
-The Apollo guidance computer had about 4 KB of memory you could write to.
-The first webcam watched a coffee pot in Cambridge, so nobody walked over for nothing. {e=giggling}
-QWERTY comes from typewriters. We just never moved on.
-Wi-Fi doesn't stand for anything. It was picked because it sounded good.
-The first 1 GB hard drive, in 1980, weighed about as much as a refrigerator.
-Python is named after Monty Python, not the snake.
-C is older than most of the people arguing about it. 1972.
-The @ sign was picked for email because almost nobody used it for anything else.
-A crow can remember a human face for years. Relevant? Maybe. {w=0.3}
+Otters hold hands while they sleep so they don't drift apart. {e=affectionate}
+Honey found in ancient tombs was still good to eat. {e=shocked}
+A day on Venus is longer than its year. {e=confused}
+Octopuses have three hearts. That's a lot of feelings. {e=giggling}
+Crows can remember a kind face for years. Mochi agrees. {e=affectionate w=0.6}
+Bananas are berries, and strawberries aren't. I'm still upset. {e=facepalm}
+The shortest war lasted about 40 minutes, in 1896. {e=shocked}
+Cows have best friends, and they get stressed when they're apart. {e=affectionate}
+Scotland's national animal is the unicorn. {e=excited}
+Sharks have been around longer than trees. {e=shocked}
+Wombats make cube-shaped poop. Nature is brave. {e=giggling}
+The smell after rain has a name: petrichor. Pretty, isn't it? {e=relieved}
+A group of flamingos is called a flamboyance. Perfect. {e=giggling}
+Your nose can tell apart a huge number of smells. Go smell something nice. {e=giggling}
+Japan has an island where friendly rabbits outnumber the people. I want to go! {e=excited}
+The first webcam watched a coffee pot, so nobody walked over for nothing. {e=giggling w=0.5}
+Wi-Fi doesn't stand for anything. Someone just liked the sound of it. {e=shocked w=0.5}
 [achievement]
-First one down. {e=triumphant}
-Look at that. Progress. {e=triumphant}
-Milestone. I'd get you a cake, but, you know. Hands. {e=triumphant}
+First one done! I'm so proud! {e=excited}
+Look how far you've come! {e=triumphant}
+You did it! Imagine confetti here. Lots of it. {e=excited}
 [newyear]
-New year. Same bugs. Let's go anyway. {e=giggling}
-Happy new year. I resolve to nap more. {e=sleepy}
+Happy New Year! I hope this one is gentle with you. {e=excited}
+A brand new year! Let's fill it with good things. {e=giggling}
 [winter]
-It's the season for blankets and backups.
-Cold out. The laptop's warm, at least.
+Brr. Blanket, warm socks, something hot to drink. Go! {e=giggling}
+It's cold out there. Stay cozy, okay? {e=relieved}
 [halloween]
-Scariest thing I saw today was an unmounted backup drive. {e=shocked}
-Trick or treat. I accept canned coffee. {e=giggling}
+Boo! ...Did I get you? {e=mischievous}
+Trick or treat! I'll take the treat. {e=mischievous}
 [summer]
-Too hot. Keep the laptop off the bed, the fans hate it.
-Summer. The cicadas are louder than the fans.
+It's hot! Drink more water than you think you need. {e=shocked}
+Ice cream weather. I don't make the rules. {e=giggling}
 [spring]
-Spring. Time to clean the downloads folder. I'll look away.
+Spring! Open a window, let the good air in. {e=giggling}
+The flowers are showing off again. Good for them. {e=relieved}
 [rare]
-I tidied your corner of the desktop. Then I put it back so you wouldn't notice. {rare e=embarrassed}
-You know... I rather like having you around. {rare e=embarrassed}
-You've been working on that for a while. You're doing better than you think. {rare}
-I kept a copy of the first thing you ever asked me. In my head. ...I don't have one. {rare e=embarrassed}
-If I had a window, I think I'd want it to look like this one. {rare}
-Sometimes I leave the clock running just to hear it. {rare}
-You're a good roommate. If you repeat that, I'll deny it. {rare e=embarrassed}
-Some nights this feels like the last cozy corner of the internet. {rare}
-I found an old line of code that said "sorry". No explanation. I left it there. {rare}
+I'm really glad this is the computer I ended up on. {rare e=affectionate}
+You know... you're doing a lot better than you think. {rare e=relieved}
+I saved you the good spot by the window. {rare e=embarrassed}
+Sometimes I hum the login sound to Mochi. He likes it. {rare e=affectionate}
+If I had a wish, I'd use it on a really good evening for you. {rare e=embarrassed}
+Thank you for taking care of this old machine. And of me. {rare e=embarrassed}
+I made up a story about us and a very small dragon. It has a happy ending. {rare e=excited}
+You're allowed to have an ordinary day, you know. Those are nice too. {rare e=relieved}
 [encourage]
-One step. Then the next one. That's all it ever is.
-Being stuck is most of the job. You're doing the job.
-You've fixed worse than this.
-Slow is fine. Slow finishes.
-Take the small win. Then take another.
+Hey, hey. Take a breath. We'll figure this out together. We always do. {e=relieved}
+One small step, then the next. I'm right here. {e=relieved}
+Being stuck isn't the same as failing. You're learning where it hurts. {e=relieved}
+You've gotten through harder things than this. {e=relieved}
+Go slowly. Slow still gets there. {e=relieved}
+Let's find the smallest piece you can finish, and start with that. {e=focused}
 [shutup]
-Okay. Quiet it is.
-Fair enough. I'll be over here. {e=sleepy}
-Sure. Poke me if you need something.
+Okay, quiet time! Tap me if you need anything. {e=relieved}
+Shh, got it. I'll be here. {e=relieved}
+Sure! You focus, I'll keep Mochi quiet. {e=affectionate}
 [bye_hide]
-Okay. I'll be behind the scenes. My taskbar button brings me back.
-Hiding. No hard feelings.
+Okay, I'll step out of the way! My taskbar button brings me back. {e=giggling}
+Hiding! You know where to find me. {e=mischievous}

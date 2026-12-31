@@ -16,11 +16,15 @@ DEFAULTS = {
     "panel": {"mode": "standard", "opacity": 0.62, "scale": 1.0, "x": None, "y": None, "locked": False,
               "show": {"battery": True, "cpu": True, "memory": True, "storage": True, "network": True}},
     "sound": {"on": True, "volume": 0.6, "events": {}},
+    "allow": {"apps": True, "files": True, "controls": True, "reminders": True, "software": True, "power": True, "code": False, "web": False, "screen": False},
+    "limits": {"code_seconds": 10, "code_memory": 512, "code_file": 50, "code_network": False, "task_minutes": 30, "low_memory": 250, "ai_context": 12},
+    "web": {"town": "", "fahrenheit": False, "news": "https://feeds.bbci.co.uk/news/rss.xml"},
     "desktop": {"icons": True, "clean": False, "wallpaper": "auto"},
 }
 CHOICES = {"motion": ("full", "reduced", "still"), "profile": ("quiet", "standard", "companion", "chaotic", "professional"),
            "mode": ("off", "compact", "standard", "advanced")}
 LIMITS = {"height": (80, 400), "opacity": (0.2, 1), "chatter": (0, 3), "text_size": (8, 20), "volume": (0, 1), "scale": (0.7, 2),
+          "code_seconds": (1, 300), "code_memory": (64, 8192), "code_file": (1, 2000), "task_minutes": (1, 240), "low_memory": (100, 4000), "ai_context": (2, 40),
           "quiet_from": (0, 23), "quiet_to": (0, 23)}
 
 

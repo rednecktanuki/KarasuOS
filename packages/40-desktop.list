@@ -6,6 +6,7 @@ xfce4-pulseaudio-plugin
 NetworkManager
 network-manager-applet
 gnome-keyring
+xfce-polkit   # the password window for installing programs
 polkit
 elogind
 dbus

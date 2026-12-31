@@ -144,13 +144,18 @@ class T(unittest.TestCase):
         self.assertEqual([m["content"].split("\n")[0] for m in SEEN[1]["messages"][1:]], ["first", "Try nmtui.", "second"])
         self.assertEqual(SEEN[0]["messages"][0], SEEN[1]["messages"][0])
 
+    def test_feelings_are_hidden_and_openings_vary(self):
+        self.conf(); Fake.reply = "[happy] Hello you two! [curious] What now?"; r = self.run_("chat", input="first\nsecond\nbye\n")
+        self.assertIn("Hello you two! What now?", r.stdout); self.assertNotIn("[happy]", r.stdout)
+        self.assertIn("You already started replies with: \"Hello you two! What\"", SEEN[1]["messages"][-1]["content"])
+
     def test_chat_offline(self):
         r = self.run_("chat", input="hello\nwifi\nxyzzy plugh\n"); self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("nmtui", r.stdout)
 
     def test_kind_when_it_matters(self):
         for mood in ("quiet", "chaotic"):
-            self.run_("mood", mood); self.assertRegex(self.run_("i", "feel", "really", "sad").stdout, "someone you trust|sounds like a lot|not going anywhere|don't have to fix")
+            self.run_("mood", mood); self.assertRegex(self.run_("i", "feel", "really", "sad").stdout, "someone you trust|sounds like a lot|don't have to|Let's go slowly")
 
     def test_hidden_thinking_removed(self):
         self.conf(); Fake.reply = "<think>secret plan</think>Hello."

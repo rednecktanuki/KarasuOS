@@ -1,0 +1,25 @@
+path: /ai/
+title: Karasu AI for Windows
+heading: Give her a bigger brain
+lead: Run her AI on your own Windows PC, and talk to her from your KarasuOS laptop.
+description: Karasu AI for Windows runs a free AI model on your own PC, so Karasu on KarasuOS can have real conversations without a company's AI service.
+karasu: ai
+---
+<div class="sheet"><div class="wrap">
+<div class="two mid"><div><p><a class="jelly" href="{{root}}files/KarasuAI-Windows.zip" download>Download Karasu AI for Windows</a></p><p class="fine">A small zip file with the program and a readme. The AI model comes separately, on the first start.</p></div>
+<div><h2>This part is optional</h2><p>Karasu answers questions and does things for you without any AI. An AI adds open conversation, writing programs, and summaries.</p><p>What you say goes to your own PC and nowhere else.</p></div></div>
+<h2>What you need</h2><ul><li>Windows 10 or 11</li><li>About 5 GB of free memory while she's awake. A PC with 16 GB is comfortable</li><li>About 6 GB of disk space</li><li>Both computers on the same home network</li></ul>
+<h2>Set it up</h2><ol class="steps">
+<li><h3>Extract the zip file</h3><p>Right-click it and choose Extract All.</p></li>
+<li><h3>Open Install Karasu AI</h3><p>Windows may warn that it doesn't know the file, because it isn't signed. It's plain text, so you can read it first in Notepad. It puts Karasu AI on your desktop. If llama.cpp is missing, it asks before installing it with winget.</p></li>
+<li><h3>Open Karasu AI</h3><p>The first start downloads a few gigabytes, so give it time.</p></li>
+<li><h3>Let your laptops use it</h3><p>Tick <strong>Let my laptops use it (home network only)</strong> and approve the Windows prompt. Wait until it says <strong>She's awake</strong>.</p></li>
+<li><h3>Connect your laptop</h3><p>In a terminal on KarasuOS, type this. Then enter the address and the key from the window. The key doesn't show while you type.</p><pre tabindex="0"><code>karasu setup</code></pre></li></ol>
+<h2 id="safe">Keep it at home</h2><ul><li>The port opens for your own network only, and only while Windows calls it Private</li><li>Don't forward the port on your router, and don't share the key</li><li>The connection inside your home isn't encrypted, so only use it on Wi-Fi you trust</li></ul>
+<h2 id="trouble">If it doesn't connect</h2>
+<details class="q"><summary>It says "She's awake, but hidden"</summary><p>Windows treats your Wi-Fi as public. Open Settings, Network &amp; internet, Wi-Fi, choose your network's properties, and select Private network.</p></details>
+<details class="q"><summary>The laptop can't reach it</summary><p>Check that both are on the same network, and that no VPN is running on the PC. The address can change after a restart, so compare it with the one in the window and run <code>karasu setup</code> again.</p></details>
+<details class="q"><summary>She stops, or won't wake</summary><p>Low memory is the usual reason. Close a few big programs, or tick Processor only.</p></details>
+<h2>Other ways</h2><p>Any server that speaks the OpenAI chat format works. An online service does too, with your own key: <code>karasu setup --online</code>. Then what you type goes to that company, and its rules and prices apply.</p>
+<p class="fine">Check the download: its SHA-256 is <code>{{zipsum}}</code>. The source is in the <a href="{{repo}}/tree/main/windows">windows folder</a>. llama.cpp and the AI model are made by others and have their own licenses.</p>
+</div></div>

@@ -43,7 +43,7 @@ export function open(place, root, lines, done) {
     const know = { help: "Try: karasu, fastfetch, ls, date, karasu checkup, clear", ls: "Desktop  Documents  Downloads  Music  Pictures  Videos  'read me.txt'", fastfetch: "KarasuOS (preview)\nBase    Void Linux\nDesktop Xfce\nMemory  enough, for once", "karasu checkup": "Memory, disk and processor all have room. It's a preview. They'd better.", "karasu learn": "Eight lessons. They're in the real one.", sudo: "Nice try." };
     f.append("karasuos ~ $", i); f.onsubmit = (e) => { e.preventDefault(); const c = i.value.trim(); i.value = ""; if (c === "clear") return out.replaceChildren(); put("karasuos ~ $ " + c); if (!c) return;
       if (c === "karasu") put(lines.pokes[Math.floor(Math.random() * 3)][1], "Karasu"); else if (c === "date") put(new Date().toLocaleString()); else put(know[c] || (c.startsWith("sudo") ? know.sudo : /\brm\b/.test(c) ? "Not even in a preview." : `${c.split(" ")[0]}: not in this preview. Type help.`)); f.scrollIntoView({ block: "nearest" }); };
-    put("Cold out. The laptop's warm, at least.", "Karasu"); b.append(out, f); b.onclick = () => i.focus(); setTimeout(() => i.focus({ preventScroll: true }));
+    put("Hi! Type help, or ask me something.", "Karasu"); b.append(out, f); b.onclick = () => i.focus(); setTimeout(() => i.focus({ preventScroll: true }));
   }, 300, 110);
   const settings = () => win("set", "KarasuOS Settings", (b) => {
     const walls = el("div", "kd-walls"); walls.setAttribute("role", "group"); walls.setAttribute("aria-label", "Wallpaper");
@@ -73,5 +73,5 @@ export function open(place, root, lines, done) {
   for (const i of desk.querySelectorAll(".kd-icon img")) { i.style.cssText = "width:2.4rem;height:2.4rem;margin:0 auto .2rem"; }
   const before = [...place.childNodes], end = el("p", "kd-end", btn("chip", "Close the preview", close));
   function close() { clearInterval(timer); clearTimeout(gone); css.remove(); place.replaceChildren(...before); done(); const b = place.querySelector("#start"); if (b) { b.disabled = false; b.textContent = "Start the preview"; b.focus(); } }
-  css.onload = () => { place.replaceChildren(desk, end); desk.scrollIntoView({ block: "center" }); desk.focus({ preventScroll: true }); setTimeout(() => speak(["idle", "So this is the place. Not bad. I'm Karasu. I'll stay out of your way, mostly."]), 500); };
+  css.onload = () => { place.replaceChildren(desk, end); desk.scrollIntoView({ block: "center" }); desk.focus({ preventScroll: true }); setTimeout(() => speak(["excited", "Hi! So this is the place! I'm Karasu. I'll stay out of your way, mostly."]), 500); };
 }

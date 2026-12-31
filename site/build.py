@@ -15,7 +15,7 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else R.parent / "docs"
 S = json.loads((R / "site.json").read_text()); REL = json.loads((R / "releases.json").read_text())["releases"]
 E = lambda v: html.escape(str(v))
 NAV = [("", "Home"), ("download/", "Download"), ("discover/", "Discover"), ("documentation/", "Documentation"), ("community/", "Community"), ("about/", "About")]
-FOOT = [("Get it", [("download/", "Download"), ("installation/", "Installation"), ("documentation/", "Documentation"), ("security/", "Security")]),
+FOOT = [("Get it", [("download/", "Download"), ("installation/", "Installation"), ("documentation/", "Documentation"), ("ai/", "Karasu AI for Windows"), ("security/", "Security")]),
         ("Look around", [("discover/", "Discover"), ("screenshots/", "Screenshots"), ("preview/", "Desktop preview"), ("karasu/", "Meet Karasu")]),
         ("The project", [("development/", "Development"), ("community/", "Community"), ("about/", "About")]),
         ("Small print", [("legal/", "Legal"), ("privacy/", "Privacy"), ("legal/#attribution", "Attribution")])]
@@ -129,7 +129,7 @@ def page(src):
     js_ld = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     import base64
     t = t.replace("{json}", js_ld).replace("{ld}", "sha256-" + base64.b64encode(hashlib.sha256(js_ld.encode()).digest()).decode())
-    t = t.replace("{{root}}", root).replace("{{repo}}", S["repo"]).replace("{{dl}}", DL)
+    t = t.replace("{{root}}", root).replace("{{repo}}", S["repo"]).replace("{{dl}}", DL).replace("{{zipsum}}", (R / "files/KarasuAI-Windows.zip.sha256").read_text().split()[0])
     if "{{" in t: raise SystemExit(f"{src.name}: something was not filled in: {t[t.index('{{'):][:60]}")
     out = OUT / ("404.html" if gone else path + "index.html"); out.parent.mkdir(parents=True, exist_ok=True); out.write_text(t, encoding="utf-8")
     return None if gone else here
@@ -137,7 +137,7 @@ def page(src):
 
 VER = hashlib.sha256(b"".join(f.read_bytes() for f in sorted((R / "assets").glob("*.*")))).hexdigest()[:8]
 if OUT.exists(): shutil.rmtree(OUT)
-shutil.copytree(R / "assets", OUT / "assets", ignore=shutil.ignore_patterns("*.ttf"))
+shutil.copytree(R / "assets", OUT / "assets", ignore=shutil.ignore_patterns("*.ttf")); shutil.copytree(R / "files", OUT / "files")
 (OUT / ".nojekyll").write_text("")
 paths = [p for p in (page(f) for f in sorted((R / "pages").glob("*.html"))) if p is not None]
 (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{S['url']}{p}</loc></url>\n" for p in sorted(paths)) + "</urlset>\n")

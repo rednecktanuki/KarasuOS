@@ -3,6 +3,7 @@
 
 karasu-desktop --background   start quietly at login
 karasu-desktop                open a conversation (also what the taskbar button does)
+karasu-desktop --stop         stop whatever she is doing (Super+Escape)
 karasu-desktop --event NAME   let another KarasuOS program report something, such as updateok
 Everything can be changed in karasu-settings. Her pictures are packs in /usr/share/karasuos/packs.
 """
@@ -23,7 +24,7 @@ except (ValueError, ImportError):
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ.get("KARASU_SHARE", "/usr/share/karasuos") + "/python")
-import brain, conf, machine
+import brain, conf, feeling, machine, tasks, tools, wishes
 _l = SourceFileLoader("karasu", os.environ.get("KARASU_BIN", "/usr/bin/karasu"))
 karasu = importlib.util.module_from_spec(importlib.util.spec_from_loader("karasu", _l))
 _l.exec_module(karasu)
@@ -274,6 +275,12 @@ class Companion:
                 self.do(m)
         self.wake()
 
+    def feel(self, cues, where):
+        """Follow her own words: change face when the feeling in the text changes, but never flicker"""
+        face = feeling.at(cues, where)
+        if face != self.face and (time.monotonic() - self.changed > .9 or where == 0):
+            self.set_face(face)
+
     def do(self, movement):
         if self.app.conf["karasu"]["motion"] == "full":
             self.moving, self.moved = movement, time.monotonic()
@@ -437,7 +444,8 @@ class Bubble:
         if not text:
             return
         k = self.app.conf["karasu"]
-        self.text, self.essential, self.level, self.face = text, essential, level, face
+        self.text, self.essential, self.level = text, essential, level
+        self.cues = feeling.cues(text, face if face != "speaking" else None)
         for c in self.flow.get_children():
             self.flow.remove(c)
         for label, said in list(choices)[:6]:
@@ -457,7 +465,7 @@ class Bubble:
         GLib.idle_add(self.place)
         pet = self.app.companion
         pet.layer(True)
-        pet.set_face(face, 0)
+        pet.feel(self.cues, 0)
         pet.talk(self.shown < len(text), True)
         self.app.play("karasu-speak")
         self.finish_at()
@@ -483,6 +491,7 @@ class Bubble:
             self.shown = min(len(self.text), self.shown + (0 if before.startswith((".", "?", "!")) and random.random() < .75 else 2))
             if re.match(r"[.?!] ", before):
                 self.app.companion.talk(True, True)
+            self.app.companion.feel(self.cues, self.shown)
             self.write()
             if self.shown >= len(self.text):
                 self.done()
@@ -494,7 +503,7 @@ class Bubble:
 
     def done(self):
         self.app.companion.talk(False)
-        self.app.companion.set_face(self.face, 3.5, move=False)
+        self.app.companion.set_face(self.cues[-1][1], 3.5, move=False)
         self.finish_at()
 
     def click(self):
@@ -536,6 +545,7 @@ class Chat:
 
     def __init__(self, app):
         self.app, self.history, self.busy, self.pending, self.large, self.live = app, [], False, "", False, None
+        self.wish = None                     # a task that waits for a yes
         w = self.win = Gtk.Window(application=app, title="Talk to Karasu", decorated=False, skip_taskbar_hint=False, resizable=False)
         see_through(w)
         w.connect("draw", lambda _w, c: wipe(c))
@@ -552,7 +562,8 @@ class Chat:
         top.pack_start(bar, False, False, 0)
         self.grow = button("\u25a1", self.toggle_size, True, "Make this window larger or smaller")
         for b in (button("\u00d7", self.hide, True, "Close"), self.grow, button("A+", lambda: self.text_size(1), True, "Larger text"),
-                  button("A\u2212", lambda: self.text_size(-1), True, "Smaller text"), button("Clear", self.clear, True, "Clear this conversation")):
+                  button("A\u2212", lambda: self.text_size(-1), True, "Smaller text"), button("Clear", self.clear, True, "Clear this conversation"),
+                  button("Tasks", lambda: app.board.show(), True, "What she is doing and has done")):
             top.pack_end(b, False, False, 0)
         self.list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
@@ -696,12 +707,12 @@ class Chat:
         """Her words, appearing at reading speed. A click or Space finishes them at once."""
         self.complete()
         row = self.message("")
-        self.live = [row, text, 0, face, list(choices), after]
+        self.live = [row, text, 0, feeling.cues(text, face if face != "speaking" else None), list(choices), after]
         row.label.connect("button-press-event", lambda *_: self.complete() or False)
         self.choices([])
         if not self.app.conf["karasu"]["typewriter"] or self.app.conf["karasu"]["motion"] == "still":
             return self.complete()
-        self.app.companion.set_face(face)
+        self.app.companion.feel(self.live[3], 0)
         self.app.companion.talk(True, True)
         GLib.timeout_add(33, self.tick, row)
 
@@ -713,6 +724,7 @@ class Chat:
             self.app.companion.talk(True, True)
         self.live[2] = n = min(len(text), n + 3)
         row.label.set_text(text[:n])
+        self.app.companion.feel(self.live[3], n)
         self.down()
         if n >= len(text):
             self.complete()
@@ -721,11 +733,11 @@ class Chat:
 
     def complete(self):
         if self.live:
-            row, text, _, face, items, after = self.live
+            row, text, _, cues, items, after = self.live
             self.live = None
             row.label.set_text(text)
             self.app.companion.talk(False)
-            self.app.companion.set_face(face, 5, move=False)
+            self.app.companion.set_face(cues[-1][1], 5, move=False)
             self.choices(items)
             self.down()
             if after:
@@ -734,12 +746,14 @@ class Chat:
     # Asking
     def send(self):
         said = karasu.clean(self.entry.get_text()).strip()
-        if said and not self.busy:
+        if said and (not self.busy or said.lower().startswith(("stop", "cancel"))):
             self.entry.set_text("")
             self.ask(said, said)
 
     def ask(self, said, label=None):
         if self.busy:
+            if said.lower().startswith(("stop", "cancel")):
+                self.app.stop()
             return
         self.complete()
         if label:
@@ -749,15 +763,113 @@ class Chat:
             if re.fullmatch(r"(yes|yeah|yep|y|sure|ok|okay|do it|yes,? do it)[.! ]*", said.lower()):
                 return self.speak(brain.SPOKEN.get(action) or self.app.brain.line("shutdown")[0], "speaking", after=lambda: self.app.act(action))
             if re.fullmatch(r"(no|nope|n|cancel|never ?mind|stop)[.! ]*", said.lower()):
-                return self.speak("Okay. Nothing happened.", "idle")
+                return self.speak("Okay, I left everything as it was.", "relieved")
         cid, sure = self.app.brain.registry.find(said)
+        if self.wish:
+            t, self.wish = self.wish, None
+            if re.fullmatch(r"(yes|yeah|yep|y|sure|ok|okay|do it|go ahead|yes,? do it)[.! ]*", said.lower()):
+                return self.app.work(t)
+            if re.fullmatch(r"(no|nope|n|cancel|never ?mind|stop|don't)[.! ]*", said.lower()):
+                return self.speak("Okay, I left everything as it was.", "relieved")
+        if re.fullmatch(r"(stop|stop that|stop it|cancel|cancel that|abort)[.! ]*", said.lower()) and self.app.stop():
+            return
+        if not said.startswith("/") and not brain.CRISIS.search(said.lower()) and sure < 1:
+            w = wishes.plan(said)
+            if w:
+                return self.fulfil(w, said)
         local = said.startswith("/") or re.match(r"(note|learn) [\w-]+$", said) or cid and sure >= .8 or brain.CRISIS.search(said.lower())
         if local or not self.app.has_ai():
             return self.answer(said)
         self.busy = True
-        self.app.companion.set_face("idle")
+        self.app.companion.set_face("focused", move=False)
         self.wait = self.message("...")
         threading.Thread(target=self.think, args=(said,), daemon=True).start()
+
+    # Doing things
+    def fulfil(self, w, said):
+        """Carry out a request that was understood"""
+        if w.say:
+            return self.speak(w.say, "giggling")
+        if self.app.runner.busy():
+            return self.speak("I'm still working on something. Shall I stop it first?", "focused", [("Stop", "stop"), ("Show me", "/tasks")])
+        if w.title == "undo":
+            return self.app.aside(lambda: self.app.runner.undo(), lambda text: self.speak(text, "relieved"))
+        if w.write:
+            return self.write(w)
+        self.offer(tasks.Task(w.title, tasks.check(w.steps)), summary=said if w.read else "")
+
+    def allowed(self, groups):
+        off = [tools.GROUPS[g][0] for g in groups if not self.app.conf["allow"].get(g)]
+        if off:
+            self.speak(f"I'd love to, but I need your permission first. Please switch on: {', '.join(off)}.", "embarrassed", [("Open permissions", "/abilities")])
+        return not off
+
+    def offer(self, task, sure=False, summary=""):
+        """Start a task, or ask first when it needs a yes. sure means: ask even for harmless steps, because an AI chose them"""
+        if not self.allowed({tools.TOOLS[s["tool"]].group for s in task.steps}):
+            return
+        task.summary = summary
+        if not task.needs_yes(sure):
+            return self.app.work(task)
+        def look():
+            job, questions = tools.Job(self.app.on_main), []
+            for s in task.steps:
+                if tools.TOOLS[s["tool"]].ask:
+                    s["args"], q = tools.preview(job, s["tool"], s["args"])
+                    questions.append(q)
+            plan = wishes.describe([(s["tool"], s["args"]) for s in task.steps])
+            return questions[0] if len(task.steps) == 1 and questions else f"Here's my plan:\n{plan}\nShall I?"
+        def ask(question):
+            self.wish = task
+            self.speak(question, "confused", [("Yes, go ahead", "yes"), ("No", "no")])
+        self.app.companion.set_face("focused")
+        self.app.aside(look, ask)
+
+    def write(self, w):
+        """Have the AI write a program, then build it in the closed box, and let the AI repair what doesn't build"""
+        if not self.app.has_ai():
+            return self.speak("I need my AI for writing programs, and I'm not connected to one yet. Run karasu setup in a terminal and we can start!", "embarrassed")
+        if not self.allowed({"code"}):
+            return
+        what, lang = w.write["what"], w.write["language"]
+        name = tools.clean_name(w.write.get("name") or what)[:50].capitalize()
+        runner, app = self.app.runner, self.app
+        self.speak(f"Ooh, let me write that! It'll be in Projects, in a folder called {name}.", "excited")
+        def go():
+            code, said = karasu.ai_code(what, lang), []
+            for attempt in range(3):
+                if app.halt:
+                    raise tools.Trouble("Stopped, as you asked.")
+                steps = [("save_project", {"name": name, "language": lang, "text": code})] + ([] if lang == "website" else [("build_project", {"name": name})])
+                t = runner.run(tasks.Task(w.title if not attempt else f"{w.title}, repair {attempt}", tasks.check(steps)))
+                if t.state == "done":
+                    break
+                if t.state != "failed" or attempt == 2 or t.steps[0]["state"] != "done":
+                    raise tools.Trouble(t.result())
+                GLib.idle_add(lambda: self.message("It didn't build yet, so I'm fixing it...", dim=True) and False)
+                code = karasu.ai_code(what, lang, code, t.steps[1]["said"])
+            said.append(t.result())
+            if w.write["run"]:
+                r = runner.run(tasks.Task(f"Run {name}", [("play_project", {"name": name})]))
+                said.append(r.result())
+            return "\n".join(said)
+        def end(text):
+            self.speak(text + "\nI can make mistakes, so have a look at the code too.", "triumphant", [("Open the code", f"edit project {name}"), ("Run it", f"run project {name}")])
+        self.app.aside(go, end)
+
+    def report(self, task):
+        """Say how a task ended, honestly"""
+        text = task.result() or "There was nothing to do."
+        if task.state == "done":
+            page = getattr(task.job, "page", None)
+            if getattr(task, "summary", "") and page and self.app.has_ai():
+                return self.app.aside(lambda: karasu.ai_summary(page, task.summary), lambda s: self.speak(s, "focused"))
+            more = [("Undo", "undo that")] if task.undo else [("Open it", f"open {Path(task.job.found[0])}")] if len(getattr(task.job, "found", [])) == 1 else []
+            changed = task.undo or any(tools.TOOLS[s["tool"]].ask for s in task.steps)
+            return self.speak(text, "triumphant" if changed else "giggling", more)
+        face = {"stopped": "relieved", "unavailable": "confused"}.get(task.state, "embarrassed")
+        left = sum(s["state"] == "skipped" for s in task.steps)
+        self.speak(text + (f"\nI didn't do the {left} step{'s' * (left > 1)} after that." if left else ""), face)
 
     def answer(self, said):
         r = karasu.offline_reply(said)
@@ -776,26 +888,38 @@ class Chat:
         self.speak(r.text, r.face, r.choices, (lambda: self.app.act(act)) if act else None)
 
     def think(self, said):
-        whole, face = "", None
+        whole, face, felt = "", None, []
         try:
-            for bit in karasu.talk(said, self.history):
+            # It sounds like something to do, but the rules didn't know it. Her AI may pick from the same fixed list.
+            if len(said) < 200 and wishes.ACTION.match(wishes.polite(said)):
+                steps = karasu.ai_plan(said)
+                if steps:
+                    GLib.idle_add(self.planned, tasks.Task(said[:80], steps))
+                    return
+            for bit in karasu.talk(said, self.history, felt):
                 whole += bit
-                GLib.idle_add(self.stream, whole)
+                GLib.idle_add(self.stream, whole, list(felt))
         except karasu.Unreachable as e:
             GLib.idle_add(self.unreachable, str(e), said)
             return
         except karasu.Problem as e:
-            whole, face = str(e), "annoyed"
+            whole, face = str(e), "embarrassed"
         except Exception as e:  # a surprise here must not leave her stuck
             print(f"karasu-desktop: {e!r}", file=sys.stderr)
-            whole, face = "Something in my head just snapped. Ask me again.", "shocked"
-        GLib.idle_add(self.thought, whole, face, said)
+            whole, face = "Oh no, I lost my train of thought. Could you ask me again?", "embarrassed"
+        GLib.idle_add(self.thought, whole, face, felt)
 
-    def stream(self, text):
+    def planned(self, task):
+        self.wait.destroy()
+        self.busy = False
+        self.offer(task, sure=True)
+
+    def stream(self, text, felt=()):
         if self.busy and self.wait.get_parent():
             if self.wait.label.get_text() == "...":
                 self.app.companion.talk(True, True)
             self.wait.label.set_text(text)
+            self.app.companion.feel(feeling.merge(text, list(felt)), len(text))
             self.down()
 
     def unreachable(self, why, said):
@@ -804,11 +928,11 @@ class Chat:
         self.message(f"{why} Using what I know.", dim=True)
         self.answer(said)
 
-    def thought(self, whole, face, said):
-        self.stream(whole)
+    def thought(self, whole, face, felt):
+        self.stream(whole, felt)
         self.busy = False
         self.app.companion.talk(False)
-        self.app.companion.set_face(face or expression(whole, said), 6)
+        self.app.companion.set_face(face or feeling.merge(whole, felt)[-1][1], 6)
         if karasu.has_command(whole):
             self.message("I can be wrong. Read a command before you run it.", dim=True)
         if not self.win.get_visible():
@@ -832,20 +956,69 @@ def for_reading(body):
     return out
 
 
-def expression(text, asked=""):
-    """Which face suits an AI reply?"""
-    low, asked = text.lower(), asked.lower()
-    if re.search(r"\b(back ?up|risk|careful|erases?|warning|permanently|irreversible)\b", low):
-        return "suspicious"
-    if re.search(r"\b(cute|adorable|kawaii)\b", asked):
-        return "annoyed"
-    if re.search(r"\b(it works?|working|fixed|solved|passed)\b", asked):
-        return "triumphant"
-    if re.search(r"\b(thanks|thank you|love|best)\b", asked):
-        return "embarrassed"
-    if re.search(r"\b(jokes?|funny|lol|haha)\b", asked):
-        return "giggling"
-    return "idle"
+class Board:
+    """The task window: what she is doing now, a stop button, and what happened before."""
+    STATES = {"done": "Done", "failed": "Failed", "stopped": "Stopped", "unavailable": "Not possible here", "skipped": "Skipped", "running": "Working", "waiting": "Waiting"}
+
+    def __init__(self, app):
+        self.app, self.win = app, None
+
+    def show(self):
+        if not self.win:
+            w = self.win = Gtk.Window(application=self.app, title="Karasu's tasks", icon_name="user-available", default_width=440, default_height=460)
+            w.connect("destroy", lambda _w: setattr(self, "win", None))
+            w.connect("key-press-event", lambda _w, e: e.keyval == Gdk.KEY_Escape and (w.destroy() or True))
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, border_width=14)
+            self.now = Gtk.Label(xalign=0, wrap=True, selectable=True, can_focus=False)
+            row = Gtk.Box(spacing=8)
+            self.stop = button("Stop", self.app.stop, tip="Stop what she is doing")
+            row.pack_start(self.stop, False, False, 0)
+            row.pack_start(button("Undo last file change", lambda: self.app.chosen("undo that")), False, False, 0)
+            row.pack_end(button("Clear history", lambda: (self.app.runner.clear(), self.fill())), False, False, 0)
+            self.rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+            scroll.add(self.rows)
+            box.pack_start(self.now, False, False, 0)
+            box.pack_start(row, False, False, 0)
+            box.pack_start(scroll, True, True, 0)
+            w.add(box)
+            w.show_all()
+            self.timer = GLib.timeout_add(1000, self.tick)
+        self.fill()
+        self.win.present()
+
+    def tick(self):
+        """Once a second while the window is open: the task that runs now"""
+        if not self.win:
+            return False
+        t, m = self.app.runner.now, machine.memory()
+        self.stop.set_sensitive(bool(t))
+        load = f"Memory {100 * m[0] // m[1]}% used, processor {self.app.panel.cpu * 100:.0f}% busy" if m else ""
+        if t:
+            n = next((i for i, s in enumerate(t.steps) if s["state"] == "running"), 0)
+            self.now.set_text(f"Working on: {t.title}\nStep {n + 1} of {len(t.steps)}: {tools.TOOLS[t.steps[n]['tool']].title}{'  (' + t.progress + ')' if t.progress else ''}\nFor {time.time() - t.when:.0f} seconds. {load}")
+        else:
+            self.now.set_text(f"Nothing is running.\n{load}")
+        return True
+
+    def fill(self):
+        if not self.win:
+            return False
+        for c in self.rows.get_children():
+            c.destroy()
+        past = list(reversed(self.app.runner.past))[:40]
+        for t in past:
+            l = Gtk.Label(xalign=0, wrap=True, selectable=True, can_focus=False)
+            l.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+            e = GLib.markup_escape_text
+            steps = "\n".join(f"{self.STATES.get(s['state'], s['state'])}: {s['said'][:240]}" if s["said"] else f"{self.STATES.get(s['state'], s['state'])}: {tools.TOOLS[s['tool']].title if s['tool'] in tools.TOOLS else s['tool']}" for s in t["steps"])
+            l.set_markup(f"<b>{e(t['title'])}</b>  <small>{datetime.datetime.fromtimestamp(t['when']):%d %b %H:%M}, {e(self.STATES.get(t['state'], t['state']).lower())}</small>\n<small>{e(steps)}</small>")
+            self.rows.pack_start(l, False, False, 0)
+        if not past:
+            self.rows.pack_start(Gtk.Label(label="Nothing yet. Ask her for something!", xalign=0), False, False, 0)
+        self.rows.show_all()
+        self.tick()
+        return False
 
 
 class Panel:
@@ -1073,7 +1246,9 @@ class App(Gtk.Application):
         fresh = not self.ready
         if fresh:
             self.build()
-        if args[:1] == ["--event"] and len(args) >= 2:
+        if args[:1] == ["--stop"]:
+            self.stop()
+        elif args[:1] == ["--event"] and len(args) >= 2:
             self.event(args[1])
         elif "--background" in args:
             if fresh:
@@ -1092,6 +1267,8 @@ class App(Gtk.Application):
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
         self.brain = karasu.thinker()
         self.companion = Companion(self)
+        self.halt, self.board = False, Board(self)
+        self.runner = tasks.Runner(self.on_main, lambda _t: GLib.idle_add(self.board.fill))
         self.bubble, self.chat, self.panel = Bubble(self), Chat(self), Panel(self)
         self.wallpaper()
         self.panel.configure()
@@ -1258,6 +1435,10 @@ class App(Gtk.Application):
 
     def chosen(self, said):
         """A suggestion was clicked, in the bubble or in the conversation."""
+        if said == "/tasks":
+            return self.board.show()
+        if said == "/abilities":
+            return start(["karasu-settings", "abilities"])
         label = next((a for cat, a in [(f"/{c}", n) for c, n in self.brain.registry.categories] if cat == said), said)
         label = re.sub(r"^(note|learn) (\d-)?", "", label).capitalize()
         short = not self.chat.win.get_visible() and said in ("fun fact", "joke", "another joke")
@@ -1267,6 +1448,77 @@ class App(Gtk.Application):
         if not self.chat.win.get_visible():
             self.chat.show()
         self.chat.ask(said, label)
+
+    # Doing things: everything goes through one runner, which can always be stopped
+    def on_main(self, fn):
+        """Run fn on the desktop's own thread and wait for its answer"""
+        if threading.current_thread() is threading.main_thread():
+            return fn()
+        out, done = [], threading.Event()
+        def go():
+            try:
+                out.append((fn(), None))
+            except Exception as e:
+                out.append((None, e))
+            done.set()
+            return False
+        GLib.idle_add(go)
+        if not done.wait(15):
+            raise tools.Trouble("The desktop didn't answer.")
+        if out[0][1]:
+            raise out[0][1]
+        return out[0][0]
+
+    def aside(self, work, then):
+        """Do slow work in the background, then say the result. Trouble is told as it is."""
+        self.halt = False
+        self.chat.busy = True
+        def end(result, bad):
+            self.chat.busy = False
+            self.chat.speak(bad, "embarrassed") if bad else then(result)
+            return False
+        def go():
+            try:
+                GLib.idle_add(end, work(), None)
+            except (tools.Trouble, tools.Unavailable, karasu.Problem) as e:
+                GLib.idle_add(end, None, str(e))
+            except Exception as e:
+                print(f"karasu-desktop: {e!r}", file=sys.stderr)
+                GLib.idle_add(end, None, "Something unexpected went wrong, sorry. Nothing more was done.")
+        threading.Thread(target=go, daemon=True).start()
+
+    def work(self, task):
+        self.halt = False
+        try:
+            self.runner.start(task, lambda t: GLib.idle_add(lambda: self.chat.report(t) or self.board.fill()))
+        except tools.Trouble as e:
+            return self.chat.speak(str(e), "embarrassed")
+        self.companion.set_face("focused")
+
+    def stop(self):
+        """Emergency stop"""
+        self.halt, self.chat.wish = True, None
+        hit = self.runner.stop()
+        if not hit and not self.chat.busy:
+            return False
+        if not hit:
+            self.chat.message("Stopping...", dim=True)
+        return True
+
+    def remind(self):
+        for r in tasks.due():
+            late = time.time() - r["at"] > 120
+            text = f"Hey, it's time! {r['text'][0].upper() + r['text'][1:]}." + (f" That was for {tasks.when_text(r['at'])}." if late else "")
+            self.play("notification")
+            n = Gio.Notification.new("Karasu")
+            n.set_body(text)
+            n.set_priority(Gio.NotificationPriority.URGENT)
+            self.send_notification(None, n)
+            if self.chat.win.get_visible() and not self.chat.busy:
+                self.chat.speak(text, "excited")
+            elif self.companion.win.get_visible():
+                self.bubble.say(text, "excited", essential=True, level=WARNING)
+        return True
 
     def has_ai(self):
         return self.conf["karasu"]["use_ai"] and (karasu.CONF / "config.ini").exists()
@@ -1304,6 +1556,7 @@ class App(Gtk.Application):
 
     def watch(self):
         self.power()
+        GLib.timeout_add_seconds(5, self.remind)
         GLib.timeout_add_seconds(60, self.minute)
         net = Gio.NetworkMonitor.get_default()
         self.online = net.get_network_available()
@@ -1412,7 +1665,7 @@ class App(Gtk.Application):
     def menu(self):
         k, s = self.conf["karasu"], self.conf["sound"]
         names = {"quiet": "Quiet", "standard": "Standard", "companion": "Companion", "chaotic": "Chaotic", "professional": "Professional"}
-        return self.make_menu([("Talk", self.chat.show), ("What can you do?", lambda: self.chosen("help")), None]
+        return self.make_menu([("Talk", self.chat.show), ("What can you do?", lambda: self.chosen("help")), ("Tasks", self.board.show), ("Stop what she's doing", self.stop), None]
                               + [(n, lambda p=p: self.change("karasu", profile=p), k["profile"] == p, True) for p, n in names.items()]
                               + [None, ("Casual chat", lambda: self.change("karasu", casual=not k["casual"]), k["casual"]),
                                  ("Sounds", lambda: self.change("sound", on=not s["on"]), s["on"]),

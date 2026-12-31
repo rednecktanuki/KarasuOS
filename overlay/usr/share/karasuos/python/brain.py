@@ -17,20 +17,20 @@ LAUNCH = {
     "lock": ["xflock4"], "logout": ["xfce4-session-logout", "--logout"], "restart": ["xfce4-session-logout", "--reboot"],
     "shutdown": ["xfce4-session-logout", "--halt"], "trash": ["gio", "trash", "--empty"],
 }
-SPOKEN = {"open_settings": "Settings. Go wild.", "open_terminal": "", "open_browser": "Browser's opening.", "open_files": "Your files.",
-          "open_downloads": "Downloads. I won't judge the filenames. Much.", "open_editor": "Editor's up. Make something.",
-          "open_tasks": "Here's everything that's running.", "screenshot": "Say cheese.", "wallpaper": "Pick one you like. That page has the wallpapers.",
-          "size": "There's a slider for me. Be reasonable.", "lock": "Locked. I'll keep watch.", "logout": "Logging out.", "restart": "Back in a minute.",
-          "trash": "Gone for good."}
+SPOKEN = {"open_settings": "Here are your settings! Make it yours.", "open_terminal": "", "open_browser": "Opening your browser!", "open_files": "Here are your files.",
+          "open_downloads": "Here's your downloads folder.", "open_editor": "The editor's ready. Have fun!",
+          "open_tasks": "Here's everything that's running.", "screenshot": "Say cheese!", "wallpaper": "Ooh, pick one you like! The wallpapers are on that page.",
+          "size": "There's a slider for me on that page.", "lock": "Locked. I'll keep watch.", "logout": "Logging out. See you soon!", "restart": "Back in a minute!",
+          "trash": "All emptied."}
 MOODS = ("neutral", "amused", "sleepy", "curious", "annoyed", "embarrassed", "excited", "content")
-MOOD_FACE = {"amused": "giggling", "sleepy": "sleepy", "curious": "suspicious", "annoyed": "annoyed", "embarrassed": "embarrassed", "excited": "excited"}
-FEELS = {"compliment": "embarrassed", "cute": "annoyed", "joke": "amused", "teasing": "amused", "thanks": "content", "pokes": "annoyed",
-         "pokesmore": "annoyed", "newhardware": "excited", "compiled": "content", "likeme": "embarrassed", "love": "embarrassed", "latenight": "sleepy",
-         "insult": "annoyed", "happy": "content", "usb": "curious", "anime": "excited", "retro": "excited"}
+MOOD_FACE = {"amused": "giggling", "sleepy": "sleepy", "curious": "confused", "annoyed": "annoyed", "embarrassed": "embarrassed", "excited": "excited", "content": "relieved"}
+FEELS = {"compliment": "embarrassed", "cute": "embarrassed", "joke": "amused", "teasing": "amused", "thanks": "content", "pokes": "amused",
+         "pokesmore": "embarrassed", "newhardware": "excited", "compiled": "content", "likeme": "embarrassed", "love": "embarrassed", "latenight": "sleepy",
+         "happy": "excited", "usb": "curious", "anime": "excited", "retro": "excited"}
 CRISIS = re.compile(r"\b(kill(ing)? my ?self|suicid\w*|end my life|want to die|don'?t want to (live|be alive)|hurt(ing)? my ?self|self.?harm|better off dead)\b")
-CARE = ("I'm being serious now. I'm really glad you said that, and I'm not the right one to carry it with you, because I'm only a small program. "
+CARE = ("I'm really glad you told me. You matter, and I want you to have real help with this, because I'm only an AI and can't be there with you. "
         "Please reach a person right now: someone you trust, or a crisis line. In the US you can call or text 988 at any hour. "
-        "If you might act on it soon, call your local emergency number. The computer can wait.")
+        "If you might act on it soon, call your local emergency number. Everything else can wait.")
 STOP = set("a an and the is are am be to of on in for it its this that my me i you your do does did can could would will please just so with at really very kinda actually again now here there then".split())
 
 
@@ -120,11 +120,12 @@ class Lines:
         pool = [l for l in self.lines.get(category, []) if casual or not l["casual"]]
         fill = fill or {}
         pool = [l for l in pool if set(re.findall(r"\{(\w+)\}", l["t"])) <= set(fill)]
-        fresh = [l for l in pool if l["t"] not in self.recent] or pool
-        if not fresh:
+        if not pool:
             return "", None
+        # Nothing comes back until the rest of its kind has been said. After that, the longest ago first.
+        fresh = [l for l in pool if l["t"] not in self.recent] or sorted(pool, key=lambda l: self.recent.index(l["t"]))[:max(1, len(pool) // 3)]
         l = random.choices(fresh, [x["w"] for x in fresh])[0]
-        self.recent = (self.recent + [l["t"]])[-40:]
+        self.recent = ([t for t in self.recent if t != l["t"]] + [l["t"]])[-400:]
         t = l["t"]
         for k, v in fill.items():
             t = t.replace("{" + k + "}", str(v))
@@ -171,7 +172,7 @@ class Brain:
         s = s if isinstance(s, dict) else {}
         num = lambda k: s.get(k) if isinstance(s.get(k), (int, float)) else 0
         self.first, self.seen = num("first"), num("seen")
-        self.lines.recent = [t for t in s.get("recent", []) if isinstance(t, str)][-40:] if isinstance(s.get("recent"), list) else []
+        self.lines.recent = [t for t in s.get("recent", []) if isinstance(t, str)][-400:] if isinstance(s.get("recent"), list) else []
         self.mood = Mood(s.get("mood", "neutral"), num("level"), num("felt") or None)
 
     def save(self):
@@ -205,7 +206,7 @@ class Brain:
         """An answer, or None when this needs the notes or an AI."""
         low = said.lower()
         if CRISIS.search(low):
-            return Reply(CARE, "idle", "care")
+            return Reply(CARE, "crying", "care")
         if said.startswith("/"):
             name = dict(self.registry.categories).get(said[1:])
             return Reply(f"{name}. Pick one.", "speaking", "help", choices=self.menu(said[1:])) if name else None
@@ -239,11 +240,11 @@ class Brain:
     # Answers from real readings
     def do_help(self, _):
         text, face = self.line("help")
-        return Reply(text, face, choices=self.menu())
+        return Reply(text, face, choices=[("Do something for me", "note abilities")] + self.menu())
 
     def do_time(self, _):
         n = datetime.datetime.now()
-        late = " Which is late, by the way." if part_of_day() == "latenight" else ""
+        late = " It's getting late, so don't stay up too long, okay?" if part_of_day() == "latenight" else ""
         return Reply(f"{n:%H:%M}.{late}", "sleepy" if late else "speaking")
 
     def do_date(self, _):
@@ -252,13 +253,13 @@ class Brain:
     def do_battery(self, _):
         b = machine.battery()
         if not b:
-            return "I don't see a battery. Either this is a desktop, or a virtual machine that isn't telling me."
+            return "I don't see a battery here. That's normal on a desktop or in a virtual machine."
         if b[1] == "charging":
             return f"{b[0]}% and charging."
         if b[1] in ("full", "not charging"):
             return f"{b[0]}%, plugged in."
         low = b[0] < 20
-        return Reply(f"{b[0]}%, running on battery." + (" Find a charger." if low else ""), "shocked" if low else "speaking")
+        return Reply(f"{b[0]}%, running on battery." + (" Let's find the charger." if low else ""), "shocked" if low else "speaking")
 
     def do_ram_total(self, _):
         m = machine.memory()
@@ -277,11 +278,11 @@ class Brain:
             return "I can't read the disks here."
         say = [f"{'The system disk' if w == '/' else w.rsplit('/', 1)[-1]} has {machine.size(f)} free of {machine.size(t)}." for w, f, t in d[:4]]
         full = d[0][1] / d[0][2] < .12
-        return Reply(" ".join(say) + (" That's tight. Want to clear some?" if full else ""), "suspicious" if full else "speaking", choices=[("Free up space", "note space")])
+        return Reply(" ".join(say) + (" That's getting tight. Shall we clear some?" if full else ""), "suspicious" if full else "speaking", choices=[("Free up space", "note space")])
 
     def do_processor(self, _):
         name, n = machine.processor()
-        return f"{name}, {n} thread{'s' * (n != 1)}." if name else "It won't tell me its name."
+        return f"{name}, {n} thread{'s' * (n != 1)}." if name else "I couldn't find its name, sorry."
 
     def do_graphics(self, _):
         g = machine.graphics()
@@ -294,22 +295,22 @@ class Brain:
     def do_uptime(self, _):
         u = machine.uptime()
         if not u:
-            return "I lost track. That's embarrassing."
-        return f"{machine.spell(u)[0].upper() + machine.spell(u)[1:]}." + (" A restart wouldn't hurt." if u > 7 * 86400 else "")
+            return "I lost track, sorry!"
+        return f"{machine.spell(u)[0].upper() + machine.spell(u)[1:]}." + (" A restart would do it good." if u > 7 * 86400 else "")
 
     def do_info(self, _):
         m, d, (cpu, n) = machine.memory(), machine.disk(), machine.processor()
         rows = [("System", machine.system()), ("Computer", machine.model()), ("Processor", cpu and f"{cpu} ({n} threads)"),
                 ("Graphics", ", ".join(machine.graphics() or []) or None), ("Memory", m and f"{m[1] / 2**30:.1f} GB"),
                 ("Disk", d and f"{machine.size(d[0])} free of {machine.size(d[1])}")]
-        note = "\nThis is a virtual machine, so some of that is pretend hardware." if machine.virtual() else ""
+        note = "\nThis is a virtual machine, so some of that hardware is simulated." if machine.virtual() else ""
         return "\n".join(f"{a}: {b}" for a, b in rows if b) + note
 
     def do_heat(self, _):
         h = machine.heat()
         if h is None:
             return "There's no temperature sensor I can read here. Virtual machines usually hide them."
-        return f"The hottest part is {h} °C. " + ("Fine." if h < 75 else "Warm, but okay." if h < 88 else "Too hot. Get it off the blanket and let the fan breathe.")
+        return f"The hottest part is {h} °C. " + ("That's fine!" if h < 75 else "Warm, but okay." if h < 88 else "That's too hot! Put it on a hard surface so the fan can breathe.")
 
     def do_slow(self, _):
         why, m, d, h, cpu = [], machine.memory(), machine.disk(), machine.heat(), machine.cpu_use()
@@ -325,9 +326,9 @@ class Brain:
         if u > 10 * 86400:
             why.append(f"it hasn't been restarted for {int(u // 86400)} days")
         if not why:
-            return Reply("Nothing looks wrong right now. Memory, disk and processor all have room. If it happens again, ask me while it's slow.", "idle", choices=[("Task manager", "task manager")])
+            return Reply("Nothing looks wrong right now. Memory, disk and processor all have room. If it happens again, ask me while it's slow.", "relieved", choices=[("Task manager", "task manager")])
         said = why[0] if len(why) == 1 else ", ".join(why[:-1]) + " and " + why[-1]
-        return Reply(f"Found it: {said}.", "suspicious", choices=[("Task manager", "task manager")] + ([("Free up space", "note space")] if "disk only" in said else []))
+        return Reply(f"I think I found it: {said}.", "focused", choices=[("Task manager", "task manager")] + ([("Free up space", "note space")] if "disk only" in said else []))
 
     def do_online(self, _):
         n = machine.network()
@@ -348,11 +349,11 @@ class Brain:
 
     def do_notes(self, _):
         pages = sorted((conf.SHARE / "help").glob("*.md"))
-        return Reply("Here's what I've written down.", "speaking", choices=[(p.stem.capitalize(), f"note {p.stem}") for p in pages])
+        return Reply("Here are my notes!", "speaking", choices=[(p.stem.capitalize(), f"note {p.stem}") for p in pages])
 
     def do_size(self, low):
         way = "size-down" if re.search(r"small|shrink|too big", low) else "size-up" if re.search(r"big|grow|large|too small", low) else "size"
-        return Reply({"size-down": "Smaller. Fine. Less of me to look at.", "size-up": "Bigger. Don't get used to it."}.get(way, SPOKEN["size"]), "embarrassed", action=way)
+        return Reply({"size-down": "Tiny me! How's this?", "size-up": "Bigger! Now you can't miss me."}.get(way, SPOKEN["size"]), "giggling", action=way)
 
     def do_hide(self, _):
         return Reply(*self.line("bye_hide"), action="hide")

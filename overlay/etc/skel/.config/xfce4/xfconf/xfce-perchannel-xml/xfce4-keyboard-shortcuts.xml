@@ -20,6 +20,7 @@
       <property name="HomePage" type="string" value="karasu-browser"/>
       <property name="XF86Mail" type="string" value="exo-open --launch MailReader"/>
       <property name="Print" type="string" value="karasu-screenshot"/>
+      <property name="&lt;Super&gt;Escape" type="string" value="karasu-desktop --stop"/>
       <property name="&lt;Alt&gt;Print" type="string" value="karasu-screenshot -w"/>
       <property name="&lt;Shift&gt;Print" type="string" value="karasu-screenshot -r"/>
       <property name="&lt;Super&gt;e" type="string" value="thunar"/>

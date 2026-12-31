@@ -1,5 +1,6 @@
 # Code editor, C and Python
 geany
+bubblewrap   # the closed box Karasu runs code in
 gcc
 make
 gdb
