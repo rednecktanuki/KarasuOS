@@ -93,7 +93,7 @@ if ($Build) {
         $steps = 'sudo ./build.sh 2>&1 | tee build.log'
         Step 'Building. This takes around 10 to 20 minutes'
     }
-    ssh -t -o ServerAliveInterval=30 "${user}@${ip}" ('set -o pipefail; tar tzf karasuos-new.tar.gz >/dev/null || exit 1; if [ -d karasuos ]; then rm -f karasuos/*.iso karasuos/*.iso.sha256; rm -rf karasuos-previous; mv karasuos karasuos-previous; fi; tar xf karasuos-new.tar.gz && cd karasuos && ' + $steps)
+    ssh -t -o ServerAliveInterval=30 "${user}@${ip}" ('set -o pipefail; tar tzf karasuos-new.tar.gz >/dev/null || exit 1; rm -rf karasuos-previous karasuos/public; rm -f karasuos/*.iso karasuos/*.iso.sha256; if [ -d karasuos ]; then mv karasuos karasuos-previous; fi; room() { df --output=avail -BG /var/tmp | tail -n1 | tr -dc 0-9; }; if [ $(room) -lt 13 ]; then echo Making room: removing downloaded source files, a public build fetches them again; rm -rf karasuos-sources; fi; echo Free on the build machine: $(room) GB; tar xf karasuos-new.tar.gz && cd karasuos && ' + $steps)
     if ($LASTEXITCODE) { Stop-Here 'The build stopped. The lines above say why. The version before it is still on the build machine, in karasuos-previous.' }
     Step 'Bringing the finished image back'
     $began = Get-Date
