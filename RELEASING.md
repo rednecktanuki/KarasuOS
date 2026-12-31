@@ -6,9 +6,10 @@
 3. **Test.** Start the image in an empty virtual machine. Install it, start the installed system, and check
    that the live user is gone and the computer has its own `/etc/machine-id`. Write the result in
    `release/signoff/install-tested`.
-4. **Sources.** `release/sources.sh report/packages.tsv ../sources`. Solve everything in `missing.txt`.
+4. **Sources.** `release/public.sh` collects and packs them. KarasuOS Lab's **Build the public version** does steps 2 and 4.
+   Solve everything in `missing.txt`.
    Look at `report/licenses.txt` for anything new. Note both in `release/signoff/`.
-5. **Sign.** `release/sign.sh KarasuOS-....iso`. The private key never leaves your computer.
+5. **Sign** (not yet for alphas, and the website says so). `release/sign.sh KarasuOS-....iso`. The private key never leaves your computer.
 6. **Check.** `release/publish-check.sh KarasuOS-....iso --write` must end with "Ready to publish."
 7. **Upload** to a new GitHub release: the image, `.sha256`, `.sha256.asc`, public key, `packages.tsv`,
    `sbom.spdx.json` and the sources. Each file must be smaller than 2 GiB.

@@ -11,7 +11,7 @@ import conf, machine
 STATE = conf.HOME / "karasu/state.json"
 LAUNCH = {
     "open_settings": ["karasu-settings"], "open_terminal": ["xfce4-terminal"],
-    "open_browser": ["exo-open", "--launch", "WebBrowser"], "open_files": ["thunar"],
+    "open_browser": ["karasu-browser"], "open_files": ["thunar"],
     "open_downloads": ["thunar", "~/Downloads"], "open_editor": ["geany"], "open_tasks": ["xfce4-taskmanager"],
     "screenshot": ["karasu-screenshot"], "wallpaper": ["karasu-settings", "desktop"], "size": ["karasu-settings", "karasu"],
     "lock": ["xflock4"], "logout": ["xfce4-session-logout", "--logout"], "restart": ["xfce4-session-logout", "--reboot"],

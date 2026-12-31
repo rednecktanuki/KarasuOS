@@ -84,7 +84,7 @@ index dc59be7..2565256 100644
  
  # GRUB init tune for accessibility
 diff --git a/installer.sh b/installer.sh
-index 8a1ca4f..bd74da4 100755
+index 8a1ca4f..d81962c 100755
 --- a/installer.sh
 +++ b/installer.sh
 @@ -97,7 +97,7 @@ WIDGET_SIZE="10 70"
@@ -105,7 +105,17 @@ index 8a1ca4f..bd74da4 100755
          --title "${TITLE}" --aspect 20 --infobox "$@"
  }
  
-@@ -640,7 +640,7 @@ menu_hostname() {
+@@ -344,7 +344,8 @@ show_disks() {
+         fi
+     done
+     # SATA/SCSI and Virtual disks (virtio)
+-    for dev in $(ls /sys/block|grep -E '^([sv]|xv)d|mmcblk|nvme'); do
++    # KarasuOS: an eMMC drive's own boot areas (mmcblk0boot0 and so on) are not disks to install to
++    for dev in $(ls /sys/block|grep -E '^([sv]|xv)d|mmcblk|nvme'|grep -vE '^mmcblk[0-9]+(boot[0-9]+|rpmb|gp[0-9]+)$'); do
+         echo "/dev/$dev"
+         size=$(cat /sys/block/$dev/size)
+         sectorsize=$(cat /sys/block/$dev/queue/hw_sector_size)
+@@ -640,7 +641,7 @@ menu_hostname() {
  
  set_hostname() {
      local hostname="$(get_option HOSTNAME)"
@@ -114,7 +124,7 @@ index 8a1ca4f..bd74da4 100755
  }
  
  menu_rootpassword() {
-@@ -660,6 +660,11 @@ menu_rootpassword() {
+@@ -660,6 +661,11 @@ menu_rootpassword() {
                  _secondpass="$(cat $ANSWER)"
              fi
              if [ -n "${_firstpass}" -a -n "${_secondpass}" ]; then
@@ -126,7 +136,7 @@ index 8a1ca4f..bd74da4 100755
                  if [ "${_firstpass}" != "${_secondpass}" ]; then
                      INFOBOX "Passwords do not match! Please enter again." 6 60
                      unset _firstpass _secondpass _again
-@@ -686,7 +691,7 @@ menu_useraccount() {
+@@ -686,7 +692,7 @@ menu_useraccount() {
  
      while true; do
          _preset=$(get_option USERLOGIN)
@@ -135,7 +145,7 @@ index 8a1ca4f..bd74da4 100755
          DIALOG --inputbox "Enter a primary login name:" ${INPUTSIZE} "$_preset"
          if [ $? -eq 0 ]; then
              _userlogin="$(cat $ANSWER)"
-@@ -707,7 +712,7 @@ menu_useraccount() {
+@@ -707,7 +713,7 @@ menu_useraccount() {
  
      while true; do
          _preset=$(get_option USERNAME)
@@ -144,7 +154,7 @@ index 8a1ca4f..bd74da4 100755
          DIALOG --inputbox "Enter a display name for login '$(get_option USERLOGIN)' :" \
              ${INPUTSIZE} "$_preset"
          if [ $? -eq 0 ]; then
-@@ -733,6 +738,11 @@ menu_useraccount() {
+@@ -733,6 +739,11 @@ menu_useraccount() {
                  _secondpass="$(cat $ANSWER)"
              fi
              if [ -n "${_firstpass}" -a -n "${_secondpass}" ]; then
@@ -156,7 +166,7 @@ index 8a1ca4f..bd74da4 100755
                  if [ "${_firstpass}" != "${_secondpass}" ]; then
                      INFOBOX "Passwords do not match! Please enter again." 6 60
                      unset _firstpass _secondpass _again
-@@ -821,7 +831,7 @@ set_bootloader() {
+@@ -821,7 +832,7 @@ set_bootloader() {
  
      # Check if it's an EFI system via efivars module.
      if [ -n "$EFI_SYSTEM" ]; then
@@ -165,7 +175,7 @@ index 8a1ca4f..bd74da4 100755
      fi
      echo "Running grub-install $grub_args $dev..." >$LOG
      chroot $TARGETDIR grub-install $grub_args $dev >$LOG 2>&1
-@@ -1274,6 +1284,21 @@ install_packages() {
+@@ -1274,6 +1285,21 @@ install_packages() {
      fi
  }
  
@@ -187,7 +197,7 @@ index 8a1ca4f..bd74da4 100755
  menu_services() {
      local sv _status _checklist=""
      # filter out services that probably shouldn't be messed with
-@@ -1342,10 +1367,9 @@ please do so before starting the installation.${RESET}" ${MSGBOXSIZE}
+@@ -1342,10 +1368,9 @@ please do so before starting the installation.${RESET}" ${MSGBOXSIZE}
      validate_useraccount
  
      if [ -z "$USERACCOUNT_DONE" ]; then
@@ -201,7 +211,7 @@ index 8a1ca4f..bd74da4 100755
      fi
  
      DIALOG --yesno "${BOLD}The following operations will be executed:${RESET}\n\n
-@@ -1404,6 +1428,7 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
+@@ -1404,6 +1429,7 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
              xbps-remove -r $TARGETDIR -Ry "$pkg" >>$LOG 2>&1
          done
          rmdir $TARGETDIR/mnt/target
@@ -209,7 +219,7 @@ index 8a1ca4f..bd74da4 100755
      else
          # mount required fs
          mount_filesystems
-@@ -1493,7 +1518,7 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
+@@ -1493,7 +1519,7 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
      umount_filesystems
  
      # installed successfully.
@@ -218,7 +228,7 @@ index 8a1ca4f..bd74da4 100755
  Do you want to reboot the system?" ${YESNOSIZE}
      if [ $? -eq 0 ]; then
          shutdown -r now
-@@ -1537,11 +1562,10 @@ menu() {
+@@ -1537,11 +1563,10 @@ menu() {
          AFTER_HOSTNAME="Timezone"
          DIALOG --default-item $DEFITEM \
              --extra-button --extra-label "Settings" \
@@ -231,7 +241,7 @@ index 8a1ca4f..bd74da4 100755
              "Mirror" "Select XBPS mirror" \
              "Hostname" "Set system hostname" \
              "Timezone" "Set system time zone" \
-@@ -1556,11 +1580,10 @@ menu() {
+@@ -1556,11 +1581,10 @@ menu() {
          AFTER_HOSTNAME="Locale"
          DIALOG --default-item $DEFITEM \
              --extra-button --extra-label "Settings" \
@@ -244,7 +254,7 @@ index 8a1ca4f..bd74da4 100755
              "Mirror" "Select XBPS mirror" \
              "Hostname" "Set system hostname" \
              "Locale" "Set system locale" \
-@@ -1586,7 +1609,7 @@ menu() {
+@@ -1586,7 +1610,7 @@ menu() {
  
      case $(cat $ANSWER) in
          "Keyboard") menu_keymap && [ -n "$KEYBOARD_DONE" ] && DEFITEM="Network";;
@@ -253,7 +263,7 @@ index 8a1ca4f..bd74da4 100755
          "Source") menu_source && [ -n "$SOURCE_DONE" ] && DEFITEM="Mirror";;
          "Mirror") menu_mirror && [ -n "$MIRROR_DONE" ] && DEFITEM="Hostname";;
          "Hostname") menu_hostname && [ -n "$HOSTNAME_DONE" ] && DEFITEM="$AFTER_HOSTNAME";;
-@@ -1617,13 +1640,12 @@ fi
+@@ -1617,13 +1641,12 @@ fi
  #
  # main()
  #

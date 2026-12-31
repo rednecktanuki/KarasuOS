@@ -1,0 +1,18 @@
+#!/bin/bash
+# Opens the web browser. If there is none, offers to get Firefox from Void Linux.
+# Public KarasuOS images come without a browser, because Mozilla does not allow changed copies of
+# Firefox to be passed on under its name.
+set -uo pipefail
+have() { command -v firefox chromium falkon epiphany badwolf >/dev/null 2>&1; }
+if [ "${1:-}" != --install ]; then
+	if have; then exec exo-open --launch WebBrowser "$@"; fi
+	exec xfce4-terminal --title "Get Firefox" --hold -x karasu-browser --install
+fi
+have && { echo "You already have a web browser."; exit 0; }
+echo "KarasuOS comes without a web browser. This gets Firefox from Void Linux's servers."
+if grep -qw rd.live.image /proc/cmdline 2>/dev/null; then echo "You are in the live session, so it is gone after a restart."; fi
+read -rp "Download and install Firefox? [Y/n] " yes
+case $yes in [Nn]*) echo "Okay. Nothing was changed."; exit 0;; esac
+run() { if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi; }
+if run xbps-install -Sy firefox; then echo "Done. Firefox is in the menu."
+else echo "That did not work. Check the network. If it says something is too old, run karasu-update first, then try again." >&2; exit 1; fi

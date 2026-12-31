@@ -1,0 +1,2 @@
+# Left out of public images (./build.sh --release). Your own builds keep them.
+firefox   # Mozilla allows only its own unchanged copies under this name. karasu-browser offers to get it.

@@ -6,7 +6,7 @@ description: Step-by-step KarasuOS installation guide: back up, verify, make a U
 karasu: installation
 ---
 <div class="sheet"><div class="wrap">
-<div class="warn"><p><strong>This guide is for the first alpha, which isn't out yet.</strong> The installer's menus have been tested. A full installation to a real disk has not. Until this note is gone, please use a spare computer or a virtual machine.</p></div>
+<div class="warn"><p><strong>This guide is for alpha software.</strong> So far it has been installed from start to finish on one kind of laptop, an HP Stream 11. Please use a spare computer or a virtual machine.</p></div>
 <h2>Step by step</h2>
 <ol class="steps">
 <li><h3>Back up your files</h3><p>Copy everything you care about to another drive or computer, then open a few of the copies to check them.</p></li>
@@ -24,13 +24,13 @@ karasu: installation
 <tr><th scope="row">Hostname</th><td>A name for the computer.</td></tr><tr><th scope="row">Locale, Timezone</th><td>Your language and city.</td></tr>
 <tr><th scope="row">RootPassword</th><td>A password for the administrator account.</td></tr>
 <tr><th scope="row">UserAccount</th><td>Your own name and password. The public live password is refused.</td></tr>
-<tr><th scope="row">BootLoader</th><td>The disk to start from. Usually the same disk you install to.</td></tr>
+<tr><th scope="row">BootLoader</th><td>The disk to start from. Usually the same disk you install to. On a small laptop that is often <code>mmcblk0</code>, and <code>sda</code> is your USB drive.</td></tr>
 <tr><th scope="row">Partition</th><td>Opens a partition editor. UEFI computers need a small "EFI System" partition as well as one for Linux.</td></tr>
 <tr><th scope="row">Filesystems</th><td>Choose what each partition is for. The EFI one is <code>vfat</code> at <code>/boot/efi</code>. The main one is usually <code>ext4</code> at <code>/</code>.</td></tr>
 <tr><th scope="row">Install</th><td>Shows a summary and asks once more.</td></tr></tbody></table></div>
 <div class="warn"><p><strong>Partition, Filesystems and Install can destroy data for good.</strong> Read the disk name and size out loud before you confirm. If anything looks unfamiliar, choose Back.</p></div></li>
 <li><h3>Restart</h3><p>Take out the USB drive when the screen goes dark, and sign in with the account you made. The live account is gone.</p></li>
-<li><h3>Update, then settle in</h3><p>Open a terminal and run <code>karasu-update</code>. After that, open KarasuOS Settings and make the place yours.</p></li>
+<li><h3>Update, then settle in</h3><p>Open a terminal and run <code>karasu-update</code>. Choose Web Browser in the menu to get Firefox. Then open KarasuOS Settings and make the place yours.</p></li>
 </ol>
 <h2>If it won't start</h2>
 <ul><li><strong>The USB drive isn't listed.</strong> Turn Secure Boot off, and write the drive again in DD mode.</li><li><strong>A black screen.</strong> In the boot menu choose More options, then Safe graphics.</li><li><strong>It stops while loading.</strong> Choose Start and show startup messages. The last lines usually say why.</li></ul>

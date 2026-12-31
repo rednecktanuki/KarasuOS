@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Web Browser
+Comment=Open the web browser, or get Firefox if there is none yet
+Exec=karasu-browser
+Icon=web-browser
+Categories=Network;WebBrowser;
+Keywords=firefox;internet;web;browser;

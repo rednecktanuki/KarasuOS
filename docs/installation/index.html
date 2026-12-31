@@ -27,7 +27,7 @@
 </div></header>
 <main id="main">
 <div class="band"><div class="wrap"><h1>Installing KarasuOS</h1><p>From download to your own desktop, one step at a time.</p></div></div><div class="sheet"><div class="wrap">
-<div class="warn"><p><strong>This guide is for the first alpha, which isn't out yet.</strong> The installer's menus have been tested. A full installation to a real disk has not. Until this note is gone, please use a spare computer or a virtual machine.</p></div>
+<div class="warn"><p><strong>This guide is for alpha software.</strong> So far it has been installed from start to finish on one kind of laptop, an HP Stream 11. Please use a spare computer or a virtual machine.</p></div>
 <h2>Step by step</h2>
 <ol class="steps">
 <li><h3>Back up your files</h3><p>Copy everything you care about to another drive or computer, then open a few of the copies to check them.</p></li>
@@ -35,7 +35,7 @@
 <li><h3>Download and verify</h3><p>Get the image from the <a href="../download/">download page</a> and <a href="../download/#verify">check its fingerprint</a>.</p></li>
 <li><h3>Write it to a USB drive</h3><div class="warn"><p><strong>This erases the USB drive.</strong> Check that you picked the right one.</p></div>
 <p>On Windows, <a href="https://rufus.ie/">Rufus</a> does the job. If it asks how to write the image, choose DD mode. On Linux, find the drive's name with <code>lsblk</code>, then put it in place of <code>sdX</code>:</p>
-<pre tabindex="0"><code>sudo dd if=KarasuOS-0.4.0-Alpha-x86_64.iso of=/dev/sdX bs=4M status=progress conv=fsync</code></pre></li>
+<pre tabindex="0"><code>sudo dd if=KarasuOS-0.4.1-Alpha-x86_64.iso of=/dev/sdX bs=4M status=progress conv=fsync</code></pre></li>
 <li><h3>Start from the USB drive</h3><p>Turn Secure Boot off in the computer's firmware settings. Then restart and open the boot menu, usually with Esc, F9, F10 or F12, and pick the USB drive. Both UEFI and older BIOS computers work, though BIOS ones show a simpler menu.</p><a class="shot " href="../assets/img/shot-bootmenu.webp"><img src="../assets/img/shot-bootmenu-720.webp" srcset="../assets/img/shot-bootmenu-720.webp 720w, ../assets/img/shot-bootmenu.webp 800w" sizes="(max-width: 720px) 94vw, 720px" width="800" height="600" alt="The KarasuOS boot menu with Start KarasuOS selected" loading=lazy decoding="async"></a></li>
 <li><h3>Look around first</h3><p>You're now in the live session, and nothing has been installed. Check that Wi-Fi, sound, the touchpad and the screen all work. The live login is <code>karasuos</code> with the password <code>karasuos</code>. Anything you save here is gone after a restart.</p></li>
 <li><h3>Open the installer</h3><p>Open a terminal and type:</p><pre tabindex="0"><code>sudo void-installer</code></pre><p>It keeps that name because it's a changed version of Void Linux's installer.</p><a class="shot " href="../assets/img/shot-inst-welcome.webp"><img src="../assets/img/shot-inst-welcome-720.webp" srcset="../assets/img/shot-inst-welcome-720.webp 720w, ../assets/img/shot-inst-welcome.webp 1366w" sizes="(max-width: 720px) 94vw, 720px" width="1366" height="768" alt="The installer&#x27;s first screen, which warns that installing erases the partitions you choose" loading=lazy decoding="async"></a></li>
@@ -45,13 +45,13 @@
 <tr><th scope="row">Hostname</th><td>A name for the computer.</td></tr><tr><th scope="row">Locale, Timezone</th><td>Your language and city.</td></tr>
 <tr><th scope="row">RootPassword</th><td>A password for the administrator account.</td></tr>
 <tr><th scope="row">UserAccount</th><td>Your own name and password. The public live password is refused.</td></tr>
-<tr><th scope="row">BootLoader</th><td>The disk to start from. Usually the same disk you install to.</td></tr>
+<tr><th scope="row">BootLoader</th><td>The disk to start from. Usually the same disk you install to. On a small laptop that is often <code>mmcblk0</code>, and <code>sda</code> is your USB drive.</td></tr>
 <tr><th scope="row">Partition</th><td>Opens a partition editor. UEFI computers need a small "EFI System" partition as well as one for Linux.</td></tr>
 <tr><th scope="row">Filesystems</th><td>Choose what each partition is for. The EFI one is <code>vfat</code> at <code>/boot/efi</code>. The main one is usually <code>ext4</code> at <code>/</code>.</td></tr>
 <tr><th scope="row">Install</th><td>Shows a summary and asks once more.</td></tr></tbody></table></div>
 <div class="warn"><p><strong>Partition, Filesystems and Install can destroy data for good.</strong> Read the disk name and size out loud before you confirm. If anything looks unfamiliar, choose Back.</p></div></li>
 <li><h3>Restart</h3><p>Take out the USB drive when the screen goes dark, and sign in with the account you made. The live account is gone.</p></li>
-<li><h3>Update, then settle in</h3><p>Open a terminal and run <code>karasu-update</code>. After that, open KarasuOS Settings and make the place yours.</p></li>
+<li><h3>Update, then settle in</h3><p>Open a terminal and run <code>karasu-update</code>. Choose Web Browser in the menu to get Firefox. Then open KarasuOS Settings and make the place yours.</p></li>
 </ol>
 <h2>If it won't start</h2>
 <ul><li><strong>The USB drive isn't listed.</strong> Turn Secure Boot off, and write the drive again in DD mode.</li><li><strong>A black screen.</strong> In the boot menu choose More options, then Safe graphics.</li><li><strong>It stops while loading.</strong> Choose Start and show startup messages. The last lines usually say why.</li></ul>

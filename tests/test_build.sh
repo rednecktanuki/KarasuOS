@@ -23,7 +23,7 @@ while [ $# -gt 0 ]; do case $1 in -I) inc=$2;; -o) out=$2;; -x) [ -x "$2" ] || e
 [ -z "$(find "$inc/usr/share/icons" -xtype l)" ] || { echo "FAIL: broken cursor link"; exit 9; }
 [ "$(cat menu)" = karasu ] && [ -s "$KARASUOS_GRUB/theme.txt" ] && [ -s "$inc/usr/share/grub/themes/karasuos/theme.txt" ] || { echo "FAIL: boot menu"; exit 9; }
 grep -q '^ID=karasuos$' "$inc/usr/lib/os-release" && grep -q '^ID_LIKE=void$' "$inc/usr/lib/os-release" || { echo "FAIL: os-release"; exit 9; }
-grep -q crush "$inc/usr/share/karasuos/personality.txt" && echo private >> "$PWD/voice" || echo public >> "$PWD/voice"
+[ -x "$inc/usr/bin/karasu-browser" ] || exit 9; grep -q crush "$inc/usr/share/karasuos/personality.txt" && echo private >> "$PWD/voice" || echo public >> "$PWD/voice"
 [ -s "$SPLASH_IMAGE" ] || { echo "FAIL: no boot background"; exit 9; }
 echo image > "$out"
 S
@@ -39,7 +39,8 @@ grep -q 'no package called: firefox' "$t/log"
 mkdir -p "$t/src/private"; echo "crush" > "$t/src/private/personality.txt"; echo timezone=Europe/Oslo > "$t/src/build.local"
 "$t/src/build.sh" >"$t/log" 2>&1; "$t/src/build.sh" --release >"$t/log" 2>&1
 [ "$(tail -n2 "$m/voice" | tr '\n' ' ')" = "private public " ] || { echo "FAIL: private files in a public build"; exit 1; }
-grep -q 'NetworkManager' "$m/args"
+if grep -q firefox "$m/args"; then echo "FAIL: Firefox in a public build"; exit 1; fi
+grep -q 'NetworkManager' "$m/args"; grep -q 'ipw2200-firmware' "$m/args"
 grep -q '/current/nonfree$' "$m/args"
 grep -q 'modprobe.blacklist=hyperv_fb' "$m/args"
 echo "build: finds missing packages, root owns system files, image and checksum made, repeat build works"

@@ -2,14 +2,14 @@
   "about": "Every release, newest first. The Download and Home pages are made from this file. Set published to true only after release/publish-check.sh passes.",
   "releases": [
     {
-      "version": "0.4.0",
+      "version": "0.4.1",
       "name": "First KarasuOS alpha",
       "channel": "Alpha",
       "date": null,
       "architecture": "x86_64 (64-bit Intel and AMD)",
       "published": false,
       "status": "In testing. The image has not been published yet.",
-      "file": "KarasuOS-0.4.0-Alpha-x86_64.iso",
+      "file": "KarasuOS-0.4.1-Alpha-x86_64.iso",
       "size_bytes": null,
       "sha256": null,
       "download_url": null,
@@ -18,15 +18,17 @@
       "boot_modes": "UEFI and older BIOS computers",
       "secure_boot": "Not supported. Turn Secure Boot off to start KarasuOS.",
       "notes": [
-        "New name, logo and wallpaper",
+        "The first version for everyone",
+        "Glass desktop with Karasu-chan, who answers questions offline",
         "The live session signs in as karasuos",
         "The installer asks for your own account, and removes the live one",
         "Every computer makes its own ID on its first start",
-        "Karasu explains why when her optional AI fails"
+        "No browser inside. Web Browser in the menu gets Firefox for you"
       ],
       "known_issues": [
-        "Installing to a disk has not been tested from start to finish",
+        "Installed on one kind of laptop so far, an HP Stream 11",
         "No disk encryption in the installer yet",
+        "Not signed yet, so check the SHA-256 checksum",
         "Firmware for AMD and Nvidia graphics and Broadcom Wi-Fi is not included",
         "Older BIOS computers get a simpler start menu"
       ]

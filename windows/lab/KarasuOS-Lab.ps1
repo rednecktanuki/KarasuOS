@@ -4,9 +4,11 @@
   -Install   copy itself to Program Files and put a shortcut on the desktop (asks for administrator rights)
   -Build     used by the window itself: builds a new version in its own PowerShell window
 
+  -Public    with -Build: the version for everyone, without anything private, plus its source code
+
   It only ever touches the virtual machines named in $testVM and $buildVM.
 #>
-param([switch]$Install, [switch]$Build, [string]$Package)
+param([switch]$Install, [switch]$Build, [switch]$Public, [string]$Package)
 
 $testVM = 'KarasuOS-Test'
 $buildVM = 'KarasuOS-Stage1'
@@ -81,14 +83,28 @@ if ($Build) {
     Step 'Copying the new version over'
     scp $Package "${user}@${ip}:karasuos-new.tar.gz"
     if ($LASTEXITCODE) { Stop-Here 'The copy did not work.' }
-    Step 'Building. This takes around 10 to 20 minutes'
-    ssh -t "${user}@${ip}" 'set -o pipefail; tar tzf karasuos-new.tar.gz >/dev/null || exit 1; if [ -d karasuos ]; then rm -f karasuos/*.iso karasuos/*.iso.sha256; rm -rf karasuos-previous; mv karasuos karasuos-previous; fi; tar xf karasuos-new.tar.gz && cd karasuos && sudo ./build.sh 2>&1 | tee build.log'
+    if ($Public) {
+        $folder = Join-Path $downloads ('KarasuOS-{0}-public' -f ((Split-Path $Package -Leaf) -replace '^karasuos-([0-9.]+[0-9]).*$', '$1'))
+        $steps = 'sudo ./build.sh --release 2>&1 | tee build.log && release/public.sh'
+        Step 'Building the public version and collecting its source code. This can take an hour or two'
+    }
+    else {
+        $folder = $downloads
+        $steps = 'sudo ./build.sh 2>&1 | tee build.log'
+        Step 'Building. This takes around 10 to 20 minutes'
+    }
+    ssh -t -o ServerAliveInterval=30 "${user}@${ip}" ('set -o pipefail; tar tzf karasuos-new.tar.gz >/dev/null || exit 1; if [ -d karasuos ]; then rm -f karasuos/*.iso karasuos/*.iso.sha256; rm -rf karasuos-previous; mv karasuos karasuos-previous; fi; tar xf karasuos-new.tar.gz && cd karasuos && ' + $steps)
     if ($LASTEXITCODE) { Stop-Here 'The build stopped. The lines above say why. The version before it is still on the build machine, in karasuos-previous.' }
     Step 'Bringing the finished image back'
     $began = Get-Date
-    scp -r "${user}@${ip}:karasuos/KarasuOS-*.iso*" "${user}@${ip}:karasuos/report" $downloads
+    if ($Public) {
+        [void](New-Item -ItemType Directory -Force $folder)
+        Get-ChildItem -LiteralPath $folder -File | Remove-Item -Force
+        scp "${user}@${ip}:karasuos/public/*" $folder
+    }
+    else { scp -r "${user}@${ip}:karasuos/KarasuOS-*.iso*" "${user}@${ip}:karasuos/report" $folder }
     if ($LASTEXITCODE) { Stop-Here 'The image was built, but the copy back did not work.' }
-    $sum = Get-ChildItem $downloads -Filter 'KarasuOS-*.iso.sha256' | Where-Object LastWriteTime -ge $began.AddSeconds(-5) | Sort-Object LastWriteTime | Select-Object -Last 1
+    $sum = Get-ChildItem $folder -Filter 'KarasuOS-*.iso.sha256' | Where-Object LastWriteTime -ge $began.AddSeconds(-5) | Sort-Object LastWriteTime | Select-Object -Last 1
     if ($sum) {
         $want = ((Get-Content -LiteralPath $sum.FullName -TotalCount 1) -split '\s+')[0]
         $iso = $sum.FullName -replace '\.sha256$', ''
@@ -97,6 +113,12 @@ if ($Build) {
     }
     Step 'Shutting the build machine down'
     Stop-VM $buildVM -Force
+    if ($Public) {
+        if (Test-Path (Join-Path $folder 'missing.txt')) { Stop-Here "The public image is in $folder, but some source files could not be fetched. Don't publish it yet. Send missing.txt to Claude." }
+        Write-Host "`nDone. The public version is in $folder" -ForegroundColor Green
+        Write-Host 'Try it with Start KarasuOS before you publish it.'
+        Read-Host 'Press Enter to close'; exit 0
+    }
     Write-Host "`nDone. The new version is ready in KarasuOS Lab." -ForegroundColor Green
     Start-Sleep 6
     exit 0
@@ -117,7 +139,7 @@ $night = [Drawing.Color]::FromArgb(14, 24, 62); $soft = [Drawing.Color]::FromArg
 $blue = [Drawing.Color]::FromArgb(38, 62, 130); $bright = [Drawing.Color]::FromArgb(52, 104, 206); $violet = [Drawing.Color]::FromArgb(95, 88, 189)
 $form = New-Object Windows.Forms.Form
 $form.Text = 'KarasuOS Lab'
-$form.ClientSize = New-Object Drawing.Size(560, 330)
+$form.ClientSize = New-Object Drawing.Size(560, 376)
 $form.FormBorderStyle = 'FixedSingle'
 $form.MaximizeBox = $false
 $form.StartPosition = 'CenterScreen'
@@ -153,16 +175,17 @@ $run = Add-Button 'Start KarasuOS' 172 136 180 $violet
 $see = Add-Button 'Show its screen' 362 136 180 $blue
 $up = Add-Button 'Build new version' 172 182 180 $blue
 $end = Add-Button 'Shut everything down' 362 182 180 $bright
+$pub = Add-Button 'Build the public version' 172 228 370 $blue
 $ai = New-Object Windows.Forms.CheckBox
 $ai.Text = "Also stop Karasu's AI when shutting down"
 $ai.Checked = $true
 $ai.ForeColor = $soft
-$ai.SetBounds(172, 228, 370, 24)
+$ai.SetBounds(172, 274, 370, 24)
 $form.Controls.Add($ai)
-$state1 = Add-Label '' 18 264 262 22 9 $soft
-$state2 = Add-Label '' 18 286 262 22 9 $soft
-$mem = Add-Label '' 290 264 260 22 9 $soft
-$other = Add-Label '' 290 286 260 36 8.5 $soft
+$state1 = Add-Label '' 18 310 262 22 9 $soft
+$state2 = Add-Label '' 18 332 262 22 9 $soft
+$mem = Add-Label '' 290 310 260 22 9 $soft
+$other = Add-Label '' 290 332 260 36 8.5 $soft
 
 $script:building = $null; $script:ending = $null; $script:message = $null; $script:images = @()
 
@@ -174,9 +197,10 @@ function Get-Free { (Get-CimInstance Win32_OperatingSystem -Property FreePhysica
 function Test-Building { $script:building -and -not $script:building.HasExited }
 
 function Update-Images {
-    $script:images = @($places | Where-Object { Test-Path $_ } | ForEach-Object { Get-ChildItem $_ -Filter '*.iso' | Where-Object Name -match '^(KarasuOS|ravenos)-' } | Sort-Object LastWriteTime -Descending)
+    $forAllDirs = @(Get-ChildItem $downloads -Directory -Filter 'KarasuOS-*-public' -ErrorAction SilentlyContinue | ForEach-Object FullName)
+    $script:images = @($places + $forAllDirs | Where-Object { Test-Path $_ } | ForEach-Object { Get-ChildItem $_ -Filter '*.iso' | Where-Object Name -match '^(KarasuOS|ravenos)-' } | Sort-Object LastWriteTime -Descending)
     $pick.Items.Clear()
-    foreach ($i in $script:images) { [void]$pick.Items.Add(('{0}   ({1:d MMM HH:mm})' -f $i.BaseName, $i.LastWriteTime)) }
+    foreach ($i in $script:images) { [void]$pick.Items.Add(('{0}{2}   ({1:d MMM HH:mm})' -f $i.BaseName, $i.LastWriteTime, $(if ($i.DirectoryName -in $forAllDirs) { ', public' }))) }
     if ($script:images.Count) { $pick.SelectedIndex = 0 }
 }
 
@@ -261,7 +285,7 @@ function Update-State {
     }
     $testOn = $testVM -in (Get-On).Name
     $busy = [bool]$script:ending -or (Test-Building)
-    $run.Enabled = -not $busy -and -not $testOn; $up.Enabled = -not $busy; $see.Enabled = $testOn; $end.Enabled = -not $script:ending; $pick.Enabled = -not $busy -and -not $testOn
+    $run.Enabled = -not $busy -and -not $testOn; $up.Enabled = -not $busy; $pub.Enabled = -not $busy; $see.Enabled = $testOn; $end.Enabled = -not $script:ending; $pick.Enabled = -not $busy -and -not $testOn
     if ($script:ending) { return }
     if (Test-Building) { $title.Text = 'Building...'; $note.Text = 'Follow it in the other window. It asks for your password there.' }
     elseif ($testOn) { $title.Text = 'KarasuOS is running'; $note.Text = 'Shut it down here when you are done, so it gives its memory back.' }
@@ -276,18 +300,23 @@ $end.Add_Click({
     if (Test-Building) { Stop-Process -Id $script:building.Id -Force -ErrorAction SilentlyContinue; $script:building = $null }
     Stop-All 'stay'
 })
-$up.Add_Click({
+$startBuild = {
+    param([bool]$forAll)
     $new = $places | Where-Object { Test-Path $_ } | ForEach-Object { Get-ChildItem $_ -Filter 'karasuos-*.tar.gz' } | Where-Object Name -match '^karasuos-[0-9.]+( \(\d+\))?\.tar\.gz$' |
         Sort-Object { [version](($_.Name -replace '^karasuos-([0-9.]+[0-9]).*$', '$1')) }, LastWriteTime | Select-Object -Last 1
     if (-not $new) { return Say 'No package found' 'Download the new karasuos-....tar.gz first. I look in Downloads and on the desktop.' }
-    if ((Ask "Build $($new.Name)?`n`nThis shuts down KarasuOS if it is running, and takes 10 to 20 minutes.") -ne 'Yes') { return }
+    $what = if ($forAll) { "Build the public version from $($new.Name)?`n`nIt leaves out your own settings and Karasu's private personality, and also collects the source code. That can take an hour or two the first time. This shuts down KarasuOS if it is running." }
+    else { "Build $($new.Name)?`n`nThis shuts down KarasuOS if it is running, and takes 10 to 20 minutes." }
+    if ((Ask $what) -ne 'Yes') { return }
     $script:message = $null
     if ($testVM -in (Get-On).Name) { Stop-VM -Name $testVM -TurnOff -Force; Close-Screens }
     if ($ai.Checked) { Stop-AI }
-    $script:building = Start-Process $ps -PassThru -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "{0}" -Build -Package "{1}"' -f $PSCommandPath, $new.FullName)
+    $script:building = Start-Process $ps -PassThru -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "{0}" -Build{2} -Package "{1}"' -f $PSCommandPath, $new.FullName, $(if ($forAll) { ' -Public' }))
     [void]$script:building.Handle
     Update-State
-})
+}
+$up.Add_Click({ & $startBuild $false })
+$pub.Add_Click({ & $startBuild $true })
 $form.Add_FormClosing({
     param($sender, $e)
     if ($script:ending) { $e.Cancel = $true; $script:ending.Then = 'close'; return }

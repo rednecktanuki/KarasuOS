@@ -32,7 +32,7 @@
 <div><h2>Limits to know about</h2><ul><li>The installer can't encrypt your disk yet, so someone with your laptop can read it.</li><li>Secure Boot isn't supported.</li><li>The live login is public. Don't leave a live session unattended.</li><li>It's alpha software. Nobody outside the project has reviewed it.</li></ul></div></div>
 <h2 id="checks">Checks before an image is published</h2><p>A script looks through the finished system and stops the release if it finds any of these:</p>
 <ul><li>personal accounts, home folders or passwords</li><li>private keys, access tokens or SSH keys</li><li>saved Wi-Fi networks, shell history or browser data</li><li>email addresses or home network addresses in our own files</li><li>a machine ID that every copy would share</li><li>remote login services, or system files that anyone can change</li></ul>
-<p>Each release also gets a full package list, a software bill of materials, a SHA-256 checksum and a signature.</p>
+<p>Each release also gets a full package list, a software bill of materials and a SHA-256 checksum. Signatures will come later.</p>
 <h2>This website</h2><p>It's plain files, with no cookies, ads, trackers or outside scripts. A content security policy blocks anything else from loading.</p>
 </div></div>
 

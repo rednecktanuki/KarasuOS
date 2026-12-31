@@ -1,5 +1,13 @@
 # RavenOS became KarasuOS in 0.4.0. Older entries keep the old name.
 
+## 0.4.1
+- First version meant for everyone
+- Installed to a real disk for the first time: an HP Stream 11, with 0.4.0
+- The installer no longer lists an eMMC drive's small boot areas as disks
+- Public images come without Firefox, because of Mozilla's rules for its name. "Web Browser" in the menu gets it from Void
+- Left out: firmware for two Intel Wi-Fi cards from 2003 to 2005, which has an agreement of its own
+- release/sources.sh collects the source code of everything in an image, and release/bundle.sh packs it for GitHub
+
 ## 0.4.0
 - New name: KarasuOS. New logo, two panes of glass, inside the same orb
 - New default wallpaper without ravens or radio dishes, plus a sea and a midnight one

@@ -48,9 +48,10 @@ def part(name, root):
         return release(r, root)
     if name == "get":
         if live:
+            sig = f' and <a href="{E(r["signature_url"])}">signature</a>' if r["signature_url"] else ""
             return (f'<p><a class="jelly" href="{E(r["download_url"])}" rel="noopener">{DL}Download KarasuOS {E(r["version"])}</a></p>'
                     f'<p class="fine">The file is kept on GitHub Releases, next to the source code, so this button leaves our site. {size(r["size_bytes"])}. '
-                    f'You also get the <a href="{E(r["signature_url"])}">signature</a> and the <a href="{E(r["source_url"])}">source code</a>. No account needed.</p>'
+                    f'The <a href="{E(r["source_url"])}">source code</a>{sig} is there too. No account needed.</p>'
                     f'<div class="sum"><label for="sha">SHA-256 checksum</label><input id="sha" readonly value="{E(r["sha256"])}"><button type="button" class="chip" data-copy="sha" hidden>Copy checksum</button></div>')
         return (f'<div class="notyet"><h2>The first alpha isn\'t out yet</h2><p>{E(r["name"])} ({E(r["version"])}) is being tested. The button will be here when the image has passed '
                 'its tests and its <a href="#before">release checks</a>. Until then, any file calling itself KarasuOS did not come from us.</p>'

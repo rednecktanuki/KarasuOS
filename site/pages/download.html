@@ -16,7 +16,7 @@ karasu: download
 <p>This login is public and only for the temporary live session. It's refused for remote logins, the installer won't accept it as your password, and it isn't copied to an installed system.</p>
 
 <h2 id="before">Before we publish an image</h2>
-<p>Every image is searched for personal files, keys, saved Wi-Fi logins and accounts. It gets a full package list, a checksum and a signature. If any check fails, it isn't published. <a href="{{root}}security/#checks">See the list of checks</a>.</p>
+<p>Every image is searched for personal files, keys, saved Wi-Fi logins and accounts. It gets a full package list and a checksum. If any check fails, it isn't published. <a href="{{root}}security/#checks">See the list of checks</a>.</p>
 
 <h2 id="verify">Verify your download</h2>
 <p>A checksum is a fingerprint of a file. If yours matches the one on this page, the file arrived complete and is the one we published.</p>
@@ -25,7 +25,7 @@ karasu: download
 <h3>Linux</h3><p>With the <code>.sha256</code> file in the same folder:</p><pre tabindex="0"><code>sha256sum -c {{include file}}.sha256</code></pre>
 <h3>macOS</h3><pre tabindex="0"><code>shasum -a 256 {{include file}}</code></pre></div>
 <div><h3>If it doesn't match</h3><p>Delete the file and download it again. If it still doesn't match, don't use it, and please <a href="{{root}}security/#report">tell us</a>.</p>
-<h3>The signature</h3><p>A checksum can't show who made the file. The signature can. The project's public key and the exact commands will be published here with the first release.</p></div></div>
+<h3>The signature</h3><p>A checksum can't show who made the file. A signature can. The first alpha isn't signed yet, so only download it from the button on this page.</p></div></div>
 
 <div class="warn"><p><strong>Installing erases the disk or partitions you choose.</strong> Copy your files somewhere else first. This is alpha software, so don't put it on a computer you depend on.</p></div>
 <p><a class="chip" href="{{root}}installation/">Read the installation guide</a></p>

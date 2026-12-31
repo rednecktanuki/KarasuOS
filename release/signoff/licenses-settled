@@ -1,0 +1,1 @@
+2026-12-30: every license line in the 0.4.0 package list read by Claude. Firefox and ipw2100/ipw2200 firmware are left out of public images. linux-firmware, sof-firmware and alsa-firmware are kept, as Void and other distributions do, with the license texts Void installs. The texts themselves were not each read. nmap: unchanged, with source.

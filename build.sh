@@ -25,6 +25,9 @@ command -v xbps-query >/dev/null || die "this must run on Void Linux"
 [ "$(xbps-uhelper arch)" = x86_64 ] || die "this needs the glibc version of Void, not musl"
 
 mapfile -t pkgs < <(sed 's/#.*//' "$here"/packages/*.list | awk 'NF{print $1}' | sort -u)
+if [ "$release" = 1 ]; then
+	mapfile -t pkgs < <(printf '%s\n' "${pkgs[@]}" | grep -vxF -f <(sed 's/#.*//' "$here/packages/public-skip.txt" | awk 'NF{print $1}'))
+fi
 mapfile -t services < <(sed 's/#.*//' "$here/services.list" | awk 'NF{print $1}')
 
 say "Checking ${#pkgs[@]} packages"
@@ -115,6 +118,7 @@ if [ "$release" = 0 ] && [ -s "$here/private/personality.txt" ]; then
 	install -m644 "$here/private/personality.txt" "$stage/usr/share/karasuos/personality.txt"
 	echo "Using your own personality for Karasu (private/personality.txt)."
 fi
+if [ "$release" = 1 ]; then install -m644 "$here/boot/karasu-browser.desktop" "$stage/usr/share/applications/"; fi
 install -m755 "$here/postsetup.sh" "$work/postsetup.sh"
 install -m755 "$here"/release/{audit,inventory}.sh "$work/"
 installer=$work/void-mklive/installer.sh
@@ -129,10 +133,11 @@ say "Building the image. This takes a while."
 cd "$work/void-mklive"
 export SPLASH_IMAGE="$here/boot/splash.png" KARASUOS_GRUB="$here/boot/grub"
 # -g leaves out firmware for hardware the laptops do not have.
+# The two ipw ones are for Wi-Fi cards from 2003 to 2005, under an Intel agreement of their own.
 # hyperv_fb is an old driver that stops the desktop from starting in Hyper-V.
 ./mklive.sh -a x86_64 -r "$nonfree" -r "$repo" -T "KarasuOS $version" -o "$out" \
 	-p "${pkgs[*]}" -S "${services[*]}" -I "$stage" -x "$work/postsetup.sh" \
-	-g "linux-firmware-amd linux-firmware-nvidia linux-firmware-broadcom" \
+	-g "linux-firmware-amd linux-firmware-nvidia linux-firmware-broadcom ipw2100-firmware ipw2200-firmware" \
 	-C "apparmor=1 security=apparmor modprobe.blacklist=hyperv_fb"
 [ -s "$out" ] || die "the builder finished but made no image"
 git rev-parse HEAD > "$here/mklive.commit"
