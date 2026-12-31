@@ -71,7 +71,7 @@ if ($Build) {
     $Host.UI.RawUI.WindowTitle = 'KarasuOS build'
     function Step($t) { Write-Host "`n==> $t" -ForegroundColor Cyan }
     function Stop-Here($t) { Write-Host "`n$t" -ForegroundColor Yellow; Read-Host 'Press Enter to close'; exit 1 }
-    if ((Split-Path $Package -Leaf) -notmatch '^karasuos-[0-9.]+( \(\d+\))?\.tar\.gz$' -or -not (Test-Path -LiteralPath $Package)) { Stop-Here 'That is not a KarasuOS package.' }
+    if ((Split-Path $Package -Leaf) -notmatch $(if ($Public) { '^karasuos-[0-9.]+-public( \(\d+\))?\.tar\.gz$' } else { '^karasuos-[0-9.]+(-private)?( \(\d+\))?\.tar\.gz$' }) -or -not (Test-Path -LiteralPath $Package)) { Stop-Here 'That is not a KarasuOS package.' }
     Step 'Starting the build machine'
     if ((Get-VM $buildVM).State -ne 'Running') {
         try { Start-VM $buildVM -ErrorAction Stop } catch { Stop-Here "It would not start: $($_.Exception.Message)" }
