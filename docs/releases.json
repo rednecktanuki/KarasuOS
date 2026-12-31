@@ -2,14 +2,14 @@
   "about": "Every release, newest first. The Download and Home pages are made from this file. Set published to true only after release/publish-check.sh passes.",
   "releases": [
     {
-      "version": "0.4.1",
+      "version": "0.5.0",
       "name": "First KarasuOS alpha",
       "channel": "Alpha",
       "date": null,
       "architecture": "x86_64 (64-bit Intel and AMD)",
       "published": false,
       "status": "In testing. The image has not been published yet.",
-      "file": "KarasuOS-0.4.1-Alpha-x86_64.iso",
+      "file": "KarasuOS-V0.5.0pblc-x86_64.iso",
       "size_bytes": null,
       "sha256": null,
       "download_url": null,
@@ -19,6 +19,7 @@
       "secure_boot": "Not supported. Turn Secure Boot off to start KarasuOS.",
       "notes": [
         "The first version for everyone",
+        "Installed systems now start in Hyper-V too",
         "Glass desktop with Karasu-chan, who answers questions offline",
         "The live session signs in as karasuos",
         "The installer asks for your own account, and removes the live one",
@@ -26,7 +27,7 @@
         "No browser inside. Web Browser in the menu gets Firefox for you"
       ],
       "known_issues": [
-        "Installed on one kind of laptop so far, an HP Stream 11",
+        "Tested on one kind of laptop, an HP Stream 11 (version 0.4.0), and in Hyper-V",
         "No disk encryption in the installer yet",
         "Not signed yet, so check the SHA-256 checksum",
         "Firmware for AMD and Nvidia graphics and Broadcom Wi-Fi is not included",

@@ -3,6 +3,7 @@
 1. **Prepare.** Change `VERSION`, add the changes to `CHANGES.md`, and add a release at the top of
    `site/releases.json` with `"published": false`. Run `sudo tests/run.sh`.
 2. **Build.** `sudo ./build.sh --release`. It stops if private data got in. Results are in `report/`.
+   Public images end in `pblc`. A build without `--release` ends in `Prv`, holds your own settings, and must never be published.
 3. **Test.** Start the image in an empty virtual machine. Install it, start the installed system, and check
    that the live user is gone and the computer has its own `/etc/machine-id`. Write the result in
    `release/signoff/install-tested`.

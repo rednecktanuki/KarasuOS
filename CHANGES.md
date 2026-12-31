@@ -1,7 +1,12 @@
 # RavenOS became KarasuOS in 0.4.0. Older entries keep the old name.
 
-## 0.4.1
-- First version meant for everyone
+## 0.5.0
+- First version for everyone
+- Fixed: a system installed in Hyper-V stopped at the logo. An old display driver blocked the one the desktop needs
+- Two editions. Names ending in pblc are public. Names ending in Prv hold your own settings, and publish-check.sh refuses them
+- /etc/os-release says which edition it is
+
+## 0.4.1 (never published, included in 0.5.0)
 - Installed to a real disk for the first time: an HP Stream 11, with 0.4.0
 - The installer no longer lists an eMMC drive's small boot areas as disks
 - Public images come without Firefox, because of Mozilla's rules for its name. "Web Browser" in the menu gets it from Void
