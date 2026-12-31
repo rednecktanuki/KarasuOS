@@ -39,6 +39,9 @@ grep -q 'no package called: firefox' "$t/log"
 mkdir -p "$t/src/private"; echo "crush" > "$t/src/private/personality.txt"; echo timezone=Europe/Oslo > "$t/src/build.local"
 "$t/src/build.sh" >"$t/log" 2>&1; "$t/src/build.sh" --release >"$t/log" 2>&1
 [ "$(tail -n2 "$m/voice" | tr '\n' ' ')" = "private public " ] || { echo "FAIL: private files in a public build"; exit 1; }
+[ -s "$t/src/KarasuOS-$(<"$here/VERSION")-Alpha-x86_64.iso" ] && [ -s "$t/src/KarasuOS-$(<"$here/VERSION")-Private-x86_64.iso" ] || { echo "FAIL: image names"; exit 1; }
+if (cd "$t/src" && release/publish-check.sh KarasuOS-*-Private-x86_64.iso) >"$t/log"; then echo "FAIL: private edition passed"; exit 1; fi
+grep -q 'must never be published' "$t/log"
 if grep -q firefox "$m/args"; then echo "FAIL: Firefox in a public build"; exit 1; fi
 grep -q 'NetworkManager' "$m/args"; grep -q 'ipw2200-firmware' "$m/args"
 grep -q '/current/nonfree$' "$m/args"

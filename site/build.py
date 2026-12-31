@@ -12,7 +12,9 @@ from pathlib import Path
 from PIL import Image
 R = Path(__file__).resolve().parent
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else R.parent / "docs"
-S = json.loads((R / "site.json").read_text()); REL = json.loads((R / "releases.json").read_text())["releases"]
+S = json.loads((R / "site.json").read_text()); ALL = json.loads((R / "releases.json").read_text())["releases"]
+# The pages offer the newest release that is really out. A newer one in testing is only mentioned.
+REL = [r for r in ALL if r["published"]] or ALL
 E = lambda v: html.escape(str(v))
 NAV = [("", "Home"), ("download/", "Download"), ("discover/", "Discover"), ("documentation/", "Documentation"), ("community/", "Community"), ("about/", "About")]
 FOOT = [("Get it", [("download/", "Download"), ("installation/", "Installation"), ("documentation/", "Documentation"), ("ai/", "Karasu AI for Windows"), ("security/", "Security")]),
@@ -62,6 +64,10 @@ def part(name, root):
         old = [x for x in REL[1:] if x["published"]]
         if not old: return "<p>There are no earlier public releases. Older ones will be listed here with their checksums.</p>"
         return "<ul>" + "".join(f'<li><a href="{E(x["download_url"])}">{E(x["version"])} {E(x["channel"])}</a>, {E(x["date"])}. SHA-256: <code>{E(x["sha256"])}</code></li>' for x in old) + "</ul>"
+    if name == "next":
+        if ALL[0] is r: return ""
+        return (f'<p class="status">This page describes <strong>{E(ALL[0]["version"])}</strong>, which is still being tested. '
+                f'The <a href="{root}download/">download</a> is {E(r["version"])}, which doesn\'t have all of this yet.</p>')
     if name == "file":
         return E(r["file"])
     raise SystemExit(f"unknown part: {name}")

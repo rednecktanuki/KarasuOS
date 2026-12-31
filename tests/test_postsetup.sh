@@ -7,7 +7,7 @@ mkdir -p "$r/etc/sv/agetty-tty1"; echo BAUD_RATE=38400 > "$r/etc/sv/agetty-tty1/
 mkdir -p "$r/usr/share/icons/hicolor"; touch "$r/usr/share/icons/hicolor/icon-theme.cache"
 ln -s /etc/sv/sshd "$r/etc/runit/runsvdir/default/sshd"
 "$here/postsetup.sh" "$r"; "$here/postsetup.sh" "$r"
-grep -qx 'GRUB_CMDLINE_LINUX_DEFAULT="loglevel=4 apparmor=1 security=apparmor quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0"' "$r/etc/default/grub"
+grep -qx 'GRUB_CMDLINE_LINUX_DEFAULT="loglevel=4 apparmor=1 security=apparmor modprobe.blacklist=hyperv_fb quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0"' "$r/etc/default/grub"
 [ "$(grep -c GRUB_THEME "$r/etc/default/grub")" = 1 ] && grep -qx GRUB_TIMEOUT=2 "$r/etc/default/grub"
 [ "$(grep -c "exec pause" "$r/etc/sv/agetty-tty1/conf")" = 1 ]
 [ ! -L "$r/etc/runit/runsvdir/default/sshd" ]

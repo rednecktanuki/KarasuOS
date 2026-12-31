@@ -10,6 +10,7 @@ version=$(<"$here/VERSION")
 check=0 release=0
 for a; do case $a in --check) check=1 ;; --release) release=1 ;; *) echo "unknown option: $a" >&2; exit 1 ;; esac; done
 timezone=UTC
+variant=Private; if [ "$release" = 1 ]; then variant=Public; fi
 # Your own settings, never published: timezone=Region/City, and private/personality.txt
 if [ "$release" = 0 ] && [ -f "$here/build.local" ]; then . "$here/build.local"; fi
 work=${KARASUOS_WORK:-/var/tmp/karasuos-build}
@@ -99,6 +100,8 @@ cat > "$stage/usr/lib/os-release" <<-R
 	PRETTY_NAME="$BRAND_NAME $version ${BRAND_CHANNEL^} (based on Void Linux)"
 	VERSION_ID=$version
 	VERSION="$version ${BRAND_CHANNEL^}"
+	VARIANT="$variant"
+	VARIANT_ID=${variant,,}
 	HOME_URL="$BRAND_URL"
 	DOCUMENTATION_URL="${BRAND_URL}documentation/"
 	BUG_REPORT_URL="$BRAND_BUGS"
@@ -129,6 +132,7 @@ chmod 755 "$stage/usr/bin/void-installer"
 # A personal build says so in its name, so it can't be mistaken for the one to publish
 kind=Private; if [ "$release" = 1 ]; then kind=${BRAND_CHANNEL^}; fi
 out=$here/$BRAND_NAME-$version-$kind-x86_64.iso
+rm -f "$out" "$out.sha256"
 export KARASUOS_REPORT=$here/report; rm -rf "$KARASUOS_REPORT"; mkdir -p "$KARASUOS_REPORT"
 [ "$release" = 0 ] || date -u +%F > "$KARASUOS_REPORT/release-build"
 say "Building the image. This takes a while."

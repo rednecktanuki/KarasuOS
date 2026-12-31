@@ -6,7 +6,7 @@ KarasuOS (カラスOS) is a light Linux desktop for older computers, built from
 [Void Linux](https://voidlinux.org/) packages, with Karasu-chan, a companion who lives on the desktop
 and helps without the internet. Website: https://rednecktanuki.github.io/KarasuOS/
 
-**Status: alpha, not released yet.** It is an independent project, not part of or endorsed by Void Linux.
+**Status: alpha.** [Download 0.5.0](https://rednecktanuki.github.io/KarasuOS/download/), for spare computers and virtual machines. It is an independent project, not part of or endorsed by Void Linux.
 
 ## Build it
 
