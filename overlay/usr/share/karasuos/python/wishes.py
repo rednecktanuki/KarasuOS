@@ -2,10 +2,10 @@
 
 plan(text) gives a Wish: the steps to take, or an answer that needs no steps, or None when it isn't a request like that.
 """
-import datetime, re, time
+import datetime, difflib, re, time
 from dataclasses import dataclass, field
 
-import coding, tasks, tools
+import coding, conf, tasks, tools
 
 WHERE = r"(?:(?:on|in|into|to|from|inside|under)\s+)?(?:my\s+|the\s+)?(desktop|downloads?|documents?|pictures|photos|images|music|videos|movies|home)(?:\s+folder)?"
 NUMBER = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "ten": 10, "fifteen": 15, "twenty": 20, "thirty": 30, "half an": .5}
@@ -20,6 +20,8 @@ class Wish:
     say: str = ""               # an answer, when nothing has to be done
     write: dict = None          # a program that has to be written by an AI first
     read: str = ""              # "summary": let the AI put the result in its own words
+    slot: dict = None           # a question she asked back: {"tool", "args", "want"}. The next message may answer it
+    choices: list = field(default_factory=list)
 
 
 def when(text, now=None):
@@ -66,6 +68,146 @@ def polite(text):
     t = re.sub(r"^(?:hey |hi |ok |okay )?(?:karasu(?:-chan)?[,!:. ]+)?", "", t, flags=re.I)
     t = re.sub(r"^(?:(?:can|could|would|will) you (?:please |maybe )?|please |i(?:'d| would) like you to |i (?:want|need) you to |help me (?:to )?|go ahead and |let's |i want to |i need to |i'd like to )+", "", t, flags=re.I)
     return re.sub(r"[ ,]*(?:please|for me|thanks|thank you|, karasu)?[.!? ]*$", "", t, flags=re.I)
+
+
+# ---- spelling, weather and searches: said in many ways, often in a hurry ----
+MEANT = ("weather", "forecast", "temperature", "tomorrow", "umbrella", "headlines")
+REAL = {"whether", "wealthier", "weathers", "weathered", "forecasts", "temperatures", "umbrellas"}
+
+
+def spelled(text, only=MEANT):
+    """Fix the usual typos in a few words that matter. Names after "called" stay as they are."""
+    head, sep, tail = re.match(r"(.*?)(\b(?:called|named|titled)\b|$)(.*)", text, re.I | re.S).groups()
+    def fix(m):
+        w = m[0].lower()
+        if w in only or w in REAL or len(w) < 3:
+            return m[0]
+        if w in ("tmrw", "tmr", "tmrrw", "tomo", "2morrow", "tmw") and "tomorrow" in only:
+            return "tomorrow"
+        near = [x for x in difflib.get_close_matches(w, only, 1, .8) if x[0] == w[0]] if len(w) > 5 else []
+        return near[0] if near else m[0]
+    head = re.sub(r"\b[a-z0-9]+\b", fix, head, flags=re.I)
+    head = re.sub(r"\b(what|how|where|who|when|that|it)s\b", lambda m: m[0] if m[1].lower() == "it" else m[1] + "'s", head, flags=re.I)
+    return head + sep + tail
+
+
+DAY = r"(?:right )?now|today|tonight|this (?:morning|afternoon|evening)|(?:the )?day after tomorrow|tomorrow(?: morning| afternoon| evening| night)?|(?:(?:on|this|next) )*(?:" + "|".join(DAYS) + r")|(?:(?:on|over|at|for) )*(?:the|this) weekend|(?:(?:over|for|during) )*(?:the|this) (?:next (?:few|couple of) days|(?:next |rest of the )?week)|next week|(?:in (?:the )?)?(?:next )?(?:few|couple of) days"
+HERE = r"(?:(?:in|for|at|around|near) )?(?:our|my|this|the) (?:home ?town|town|city|area|place|house|neighbou?rhood|street|village|location)|(?:(?:over|around|out) )?here|outside|out there|where (?:i|we) (?:live|am|are)|(?:at )?home|locally|local"
+FILL = set("the a an what's what is will be like how's how was gonna going to it weather forecast temperature temp for in at of on about do does i we need umbrella jacket coat rain raining rainy snow snowing cold hot warm windy sunny storm stormy cloudy humid freezing wet nice check get show tell give me us look up find see can could you please report update and or any should bring take wear there out looking today's tomorrow's s let know if know right degrees high low expect expected".split())
+NOT_NOW = re.compile(r"\b(cause[sd]?|causing|work|works|predict\w*|mean|means|definition|define|app|apps|channel|balloon|station|under the weather|yesterday|last (?:week|night|month|year)|think|thoughts|feel about|favou?rite|love|hate|enjoy|affects?|climate|history|word|say|spell|write|remind|song|movie|anime|game|show called|cpu|laptop|computer|processor|battery|oven|water|in here|just me|you like|do you|room|coffee|tea)\b", re.I)
+SKYWORD = r"\b(?:rain(?:ing|y)?|snow(?:ing|y)?|storm(?:y|ing)?|sunny|windy|cloudy|humid|umbrella|jacket|coat|(?:hot|cold|warm|chilly|freezing|nice)(?= (?:outside|out|today|tomorrow|tonight|in |on |this |(?:is|will) it\b)))\b"
+
+
+def day_name(text):
+    """today, tomorrow, monday..., weekend or week"""
+    t = (text or "").lower()
+    if "day after tomorrow" in t:
+        return DAYS[(datetime.date.today().weekday() + 2) % 7]
+    if "tomorrow" in t:
+        return "tomorrow"
+    hit = next((d for d in DAYS if d in t), None)
+    return hit or ("weekend" if "weekend" in t else "week" if "week" in t or "days" in t else "today")
+
+
+def weather_in(t):
+    """A weather question in almost any wording: (town, day), or None. Talking about the weather isn't asking for it."""
+    if NOT_NOW.search(t) or len(t) > 140:
+        return None
+    if re.fullmatch(r"(?:what's|what is|how's|how is) it (?:like )?(?:outside|out(?: there)?)[?!. ]*", t, re.I):
+        return "", "today"
+    named, sky = re.search(r"\b(weather|forecast|temperature)\b", t, re.I), re.search(SKYWORD, t, re.I)
+    asks = re.match(r"(?:and |so |ok |okay |hey )?(?:what|how|will|is|does|do|should|can|could|check|get|show|tell|give|look|find|see|any|search|when)\b", t, re.I)
+    few = len(t.split()) <= 5
+    if not (named and (asks or few or t.endswith("?")) or sky and re.match(r"(?:and |so )?(?:will|is|does|should|do|any|what|how|when)\b", t, re.I)):
+        return None
+    if named and not asks and re.match(r"(?:i|we|this|that|nice|great|bad|awful|terrible|lovely|good|such|love|crazy)\b", t, re.I):
+        return None
+    rest = re.sub(r"['\u2019]s\b", "", t.strip("?!. "))
+    d = re.search(rf"\b(?:{DAY})\b", rest, re.I)
+    day = day_name(d[0]) if d else "today"
+    rest = re.sub(rf"\b(?:{DAY})\b", " ", rest, flags=re.I)
+    usual = re.search(rf"\b(?:{HERE})\b", rest, re.I)
+    if usual:
+        return "", day
+    m = re.search(r"\b(?:in|for|at|around|near)\s+(?!the\b|a\b)([^?!]{2,60}?)\s*$", " ".join(rest.split()), re.I)
+    town = m[1] if m else " ".join(w for w in rest.split() if w.lower().strip(",") not in FILL) if few else ""
+    town = " ".join(w for w in town.split() if w.lower() not in ("like", "please", "be", "weather", "forecast", "temperature", "the", "looking"))
+    return town.strip(" ,."), day
+
+
+def weather_wish(town, day):
+    a = {"town": town, "day": day}
+    if not town and not conf.load()["web"]["town"]:
+        return Wish("Get the weather", say="Which town?", slot={"tool": "weather", "args": a, "want": "town"})
+    return Wish("Get the weather", [("weather", a)])
+
+
+ONLINE = r"(?:on(?:line| the (?:web|internet|net)| wikipedia)|using the (?:web|internet))"
+def topic_in(t):
+    """What to look up, or None. Searches for files and searches in the browser are found before this."""
+    g = lambda p: re.fullmatch(p, t.strip("?!. "), re.I)
+    m = (g(rf"(?:do|run|make|try|perform)(?: me)? (?:an? |another )?(?:quick |online |web |internet |wikipedia |google |little )*(?:search|look ?up|lookup|research)(?: {ONLINE})?(?: (?:on|for|about|of|into|regarding))?(?: {ONLINE})?(?: for)? (.+?)(?: {ONLINE})?")
+         or g(r"(?:do|run) some (?:quick |online )?research(?: (?:on|about|into))? (.+)")
+         or g(rf"(?:search|look|check|browse)(?: up)? (?:online|the (?:web|internet|net)|wikipedia|on (?:wikipedia|the (?:web|internet)))(?: (?:for|about|on|and find|to find))? (.+)")
+         or g(rf"(?:search|look)(?: up| into)(?: for| about)? (?!my |your |our |this |that )(.+?)(?: {ONLINE})?")
+         or g(rf"(?:search|research|look for|find|wikipedia)(?: for| about| me)? (.+?) {ONLINE}")
+         or g(r"(?:search|research|wikipedia) (?:for|about|on|up) (.+)")
+         or g(r"(?:search|research|wikipedia) (?!paper|history|engine|results?|party|bar\b)((?:(?!\b(?:is|are|was|were|due|my|your)\b)[^ ]+ ?){1,4})")
+         or g(rf"look (.{{2,60}}?) up(?: for me)?(?: {ONLINE})?")
+         or g(rf"(?:find|get|give|show|look for|search for)(?: me| us)?(?: some| any| more| a few| the)* (?:info|information|facts|details|articles?)(?: {ONLINE})? (?:on|about|for|regarding) (.+?)(?: {ONLINE})?"))
+    if not m:
+        return None
+    topic = re.sub(rf"\s+{ONLINE}$", "", m[1], flags=re.I)
+    topic = re.sub(r"^(?:(?:some|any|more|the|a few|information|info|facts|details|articles?|what(?:'s| is| are)|who(?:'s| is)|how) )*(?:(?:on|about|for) )?", "", topic, flags=re.I) or topic
+    topic = re.sub(r"\s+(?:facts?|info|information|details)$", "", topic, flags=re.I)
+    return name_of(topic) if len(topic) > 1 and topic.lower() not in ("it", "that", "this", "something", "things", "stuff", "anything") else None
+
+
+def can_i_online(t):
+    """"Can you go online?" gets the truth, from the switch itself"""
+    if not re.fullmatch(r"(?:(?:can|could|do|are|will) (?:you|karasu) (?:even |actually |able to )*)?(?:(?:go|get|be) online|online|(?:search|browse|access|use|surf|check|look (?:at|on|through|up things on))(?: things| stuff| something)?(?: on| up on)? the (?:web|internet|net)|search (?:online|things|stuff|for (?:things|stuff))|look (?:things|stuff|something) up(?: online)?|have (?:internet|web|online)(?: access)?|have access to the (?:internet|web)|do (?:a |an )?(?:web |online |internet )?(?:search|searches))[?!. ]*", t, re.I):
+        return None
+    if conf.load()["allow"]["web"]:
+        return Wish(say="Yes, I can! I look things up on Wikipedia, check the weather, read you the headlines, and read a page if you give me its address. What would you like to know?", slot={"tool": "lookup", "args": {}, "want": "topic"})
+    return Wish(say="I can, but going online is switched off right now. Shall I switch it on? Then what you ask me to look up goes to sites like Wikipedia.", choices=[("Yes, switch it on", "/allow web"), ("Not now", "never mind")])
+
+
+LIVE = re.compile(r"\b(weather|forecast|headlines|news|latest|current(?:ly)?|right now|price of|score|who won|search|look (?:it |that |this )?up|google|online|wikipedia)\b", re.I)
+
+
+def follow(text, slot=None, last=None):
+    """A message that only makes sense after the one before it: the answer to her question, "and tomorrow?", "what about lobsters?" """
+    t = polite(spelled(text))
+    if not t or len(t) > 120:
+        return None
+    if slot and not re.fullmatch(r"(?:no|nope|nah|never ?mind|nothing|cancel|stop|forget it|not now)", t, re.I):
+        a, want = dict(slot["args"]), slot["want"]
+        if want == "town" and len(t.split()) <= 6 and not re.match(r"(?:what|how|why|who|when|where|which|should|can|could|do|does|is|are|will|tell|show|open|make|set|play|thanks?|ok|okay|hi|hey|hello|lol|yes|yeah|sure|idk|dunno|i (?!am|live)\w+)\b", t, re.I) and not one(t) and re.fullmatch(r"[^\d?!:;]{2,60}(?: \d{5})?", t):
+            t = re.sub(r"^(?:(?:it'?s|its|i'?m|i am|i live|we live|we'?re|in|at|for|near|the town (?:is|of)|my town is|our town is|try|um|uh|oh|well) )+", "", t, flags=re.I)
+            d = re.search(rf"\b(?:{DAY})\b", t, re.I)
+            if d:
+                a["day"], t = day_name(d[0]), (t[:d.start()] + t[d.end():])
+            if t.strip(" ,"):
+                a["town"] = t.strip(" ,")
+                return Wish("Get the weather", [("weather", a)], choices=[("Remember this town", f"my town is {a['town']}")])
+        if want == "at" and (w := when(re.sub(r"^(?=\d)", "at ", t))):
+            return Wish("Set a reminder", [("remind", dict(a, at=w[0]))])
+        if want == "topic" and len(t.split()) <= 8 and not one(t):
+            return Wish("Look it up", [("lookup", {"topic": name_of(topic_in(t) or t)})])
+    if not last:
+        return None
+    tool, a = last
+    m = re.fullmatch(r"(?:(?:and|ok|okay|so|then) )*(?:(?:what|how) about|and|what of)?\s*(.{1,60}?)[?!. ]*", t, re.I)
+    joined = re.match(r"(?:and|(?:ok |so )?(?:what|how) about|what of)\b", t, re.I)
+    if tool == "weather" and m:
+        rest = m[1]
+        d = re.search(rf"\b(?:{DAY})\b", rest, re.I)
+        town = re.sub(r"^(?:in|for|at)\s+", "", (rest[:d.start()] + rest[d.end():] if d else rest).strip(" ,"), flags=re.I).strip(" ,")
+        if d and (not town or joined) or joined and town and len(town.split()) <= 4 and re.search(r"\b(?:in|for|at)\b", rest):
+            return Wish("Get the weather", [("weather", {"town": town or a.get("town", ""), "day": day_name(d[0]) if d else a.get("day", "today")})])
+    if tool == "lookup" and joined and m and 0 < len(m[1].split()) <= 5 and not re.match(r"(?:you|me|us|we|i|that|this|it)\b", m[1], re.I):
+        return Wish("Look it up", [("lookup", {"topic": name_of(m[1])})])
+    return None
 
 
 def name_of(t):
@@ -124,7 +266,8 @@ def one(t):
     if m := g(r"(?:set|make|create|add)(?: me)?(?: an?| the)? reminder(.*)") or g(r"remind me(.*)"):
         w = when(re.sub(r"^ for (?=\d|noon|tomorrow|today|tonight)", " ", m[1]))
         if not w:
-            return Wish(say="Sure! When should I remind you? For example: remind me tomorrow at 8 to call grandma.")
+            what = re.sub(r"^(?:[ ,]*(?:to|that|about|for)\b)+", "", " ".join(m[1].split()), flags=re.I).strip(" ,.")
+            return Wish(say="Sure! When should I remind you?" + ("" if what else " For example: remind me tomorrow at 8 to call grandma."), slot={"tool": "remind", "args": {"text": what}, "want": "at"} if what else None)
         what = re.sub(r"^(?:[ ,]*(?:to|that|about|for)\b)+", "", " ".join(w[1].split()), flags=re.I).strip(" ,.")
         return W("Set a reminder", ("remind", {"text": what or "you asked me to remind you", "at": w[0]}))
     if g(r"(?:what are|show|list)(?: me)?(?: my| all)* (?:reminders|alarms|timers)|(?:my )?reminders"):
@@ -132,7 +275,7 @@ def one(t):
     if m := g(r"(?:cancel|delete|remove|clear|stop) (?:my |the )?(all )?(?:my )?(?:reminder|alarm|timer)s?(?: (?:number )?(\d+))?"):
         return W("Cancel a reminder", ("cancel_reminder", {"which": "all" if m[1] or "s" == t[-1:] and not m[2] else m[2] or "1"}))
     # programs
-    if m := g(r"(?:open|start|launch) (?:the |my )?(?:firefox|browser|web browser|chromium) and (?:search|look)(?: for| up)? (.+)") or g(r"(?:search|google|look up|look for)(?: the (?:web|internet))?(?: for)? (.+?) (?:in|on|with|using) (?:the |my )?(?:browser|firefox|internet|web|google)") or g(r"(?:google|search the (?:web|internet) for|search online for) (.+)"):
+    if m := g(r"(?:open|start|launch) (?:the |my )?(?:firefox|browser|web browser|chromium) and (?:search|look)(?: for| up)? (.+)") or g(r"(?:search|google|look up|look for)(?: the (?:web|internet))?(?: for)? (.+?) (?:in|on|with|using) (?:the |my )?(?:browser|firefox|google)") or g(r"google (.+)"):
         return W("Search in the browser", ("browser_search", {"query": name_of(m[1])}))
     if m := g(r"(?:open|go to|visit|show me)(?: the)?(?: website| site| page)? ((?:https?://)?[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|io|dev|edu|gov|info|de|uk|jp|ca|co|me|tv|app|xyz)(?:/\S*)?)"):
         return W("Open a website", ("open_site", {"address": m[1]}))
@@ -176,15 +319,13 @@ def one(t):
     if g(r"(?:what|which|list|show)(?: me)?(?: my| the| usb| connected)*(?: devices| usb devices| peripherals)(?: are (?:connected|plugged in))?"):
         return W("List devices", ("devices", {}))
     # online
-    if m := g(r"(?:what(?:'s| is| will) (?:the )?weather(?: be)?(?: like)?|how(?:'s| is) the weather|weather|(?:will|is) it (?:going to )?(?:rain|raining|snow|snowing|cold|hot|warm)|check the weather|(?:the )?weather forecast|do i need an umbrella)(?: (?:in|for|at) (.+?))?(?: (?:right )?(now|today|tomorrow))?(?: (?:in|for|at) (.+?))?"):
-        return W("Get the weather", ("weather", {"town": m[1] or m[3] or "", "day": "tomorrow" if (m[2] or "").lower() == "tomorrow" else "today"}))
     if g(r"(?:what(?:'s| is| are)(?: in)? (?:the )?(?:latest |today's |current )?(?:news|headlines)(?: today)?|(?:show|read|get|tell)(?: me)?(?: the)?(?: latest| today's)? (?:news|headlines)|news|headlines|any news)"):
         return W("Read the headlines", ("news", {}))
-    if m := g(r"(?:look up|wikipedia|search wikipedia for|look for information (?:on|about)|research) (.+?)(?: on wikipedia)?"):
-        return W("Look it up", ("lookup", {"topic": name_of(m[1])}))
     if m := g(r"(summari[sz]e|read)(?: me)?(?: the)?(?: page| article| website| site)?(?: at)? ((?:https?://)?[\w-]+(?:\.[\w-]+)+(?:/\S*)?)"):
         if "://" in m[2] or not re.search(r"\.(txt|md|pdf|odt|docx?|png|jpe?g)$", m[2], re.I):
             return W("Read a page", ("read_page", {"address": m[2]}), read="summary" if m[1].lower().startswith("summ") else "")
+    if m := g(r"(?:(?:set |change )?my (?:usual |home )?town (?:is|to)|remember my town as|set (?:my |the )?town to) (.{2,60})"):
+        return W("Remember your town", ("set_town", {"town": name_of(m[1])}))
     # numbers
     if m := g(r"(?:convert |what(?:'s| is) |how much is |how many \w+ (?:is|are) )?(-?[\d.,]+) ?(°?[a-z/]+) (?:in|to|into|as) (°?[a-z/]+)"):
         try:
@@ -193,6 +334,12 @@ def one(t):
             r = None
         if r:
             return Wish(say=f"{m[1]} {m[2]} is {r}.")
+    if (w := can_i_online(t)):
+        return w
+    if (w := weather_in(t)):
+        return weather_wish(*w)
+    if (q := topic_in(t)):
+        return W("Look it up", ("lookup", {"topic": q}))
     r = tools.calculate(re.sub(r"^(?:what(?:'s| is)|calculate|compute|how much is|solve)\s+", "", t, flags=re.I))
     if r:
         return Wish(say=f"That's {r}.")
@@ -203,9 +350,13 @@ def one(t):
 
 def plan(text):
     """A Wish for this text, or None. "Do this and then that" becomes several steps if every part is understood."""
-    t = polite(text)
+    t = polite(spelled(text, ("tomorrow",)))
     if not t or len(t) > 400:
         return None
+    return planned(t) or planned(polite(spelled(text)))
+
+
+def planned(t):
     chain = re.search(r"\bthen\b", t, re.I)
     w = one(t)
     if w and not (chain and w.steps):
@@ -262,3 +413,45 @@ def code_request(what, lang, broken="", error=""):
     if broken:
         ask += f"\n\nYour earlier version:\n```\n{broken[:12000]}\n```\nIt failed with:\n{error[:2000]}\nFix it and give the whole file again."
     return [{"role": "system", "content": "You are a careful programmer. You answer with code only."}, {"role": "user", "content": ask}]
+
+
+# ---- she never passes a guess off as something she looked up or did ----
+SKYTALK = re.compile(r"\b(weather|forecast|temperature|rain|snow|storm|sunny|umbrella)\w*\b", re.I)
+CLAIMS = re.compile(r"\bI(?:'ve| have)?(?: just| already| went ahead and| quickly)* (?:looked (?:it|that|this|them|up|online|on)\b(?! forward)|searched|googled|browsed|checked (?:online|the (?:web|internet|news|weather|forecast))|pulled up|found (?:an? |some |several )?(?:articles?|results?|websites?|pages?)|read (?:online|an article))|\b(?:the |my )?(?:search results?|web results?|latest headlines|forecast) (?:show|say|suggest|call|mention|is|are|look)s?\b|\baccording to (?:the |my |a )?(?:forecast|weather|news|web|internet|wikipedia|search|article|website|latest)|\bsources?: ?(?:https?:|www\.|\w+\.(?:com|org|net))|\b(?:system|karasuos|it) (?:pulls|pulled|is pulling|fetche[sd]) (?:up )?(?:the |your |that )?(?:data|weather|forecast|info)", re.I)
+SKYCLAIM = re.compile(r"-?\d{1,3} ?(?:\u00b0|degrees?\b|[FC]\b)|\b(?:high|low)s? (?:of|around|near|in the)\b|\b\d{1,3} ?(?:%|percent)|\b(?:it's|it is|it'll|it will|there'll|there will|looks like|looking|going to|gonna|expect\w*|should be|supposed to)\b[^.?!]{0,40}\b(?:clear|sunny|rain\w*|snow\w*|cloud\w*|storm\w*|shower\w*|windy|chilly|warm|cold|hot|mild|drizzl\w*)\b", re.I)
+DID = re.compile(r"\bI(?:'ve| have)?(?: just| already| went ahead and)* (?:created|opened|installed|deleted|removed|moved|renamed|downloaded|closed|saved|scheduled|set (?:up )?(?:an?|your|the) (?:reminder|alarm|timer|volume))\b(?! up to)", re.I)
+
+
+def invented(reply, question, history=()):
+    """What an AI's reply pretends to have looked up or done: "web", "weather", "done", or "". Nothing it says was looked up:
+    real results come from tools.py and never pass through here. Words the person used themselves are fine to repeat."""
+    near = " ".join([question] + [m["content"] for m in list(history)[-6:]])
+    if CLAIMS.search(reply):
+        return "weather" if SKYTALK.search(question) else "web"
+    if DID.search(reply) and not DID.search(question):
+        return "done"
+    asked = " ".join([question] + [m["content"] for m in list(history)[-4:] if m["role"] == "user"])
+    if SKYTALK.search(asked) and not re.search(r"\b(?:laptop|computer|pc|cpu|processor|fan|fever|oven|heater)\b", asked, re.I):
+        real = any("open-meteo.com" in m["content"] for m in list(history)[-6:])
+        wants = weather_in(polite(spelled(question))) or re.search(r"\b(?:weather|forecast)\b", question, re.I)
+        for m in SKYCLAIM.finditer(reply):
+            number = re.search(r"\d+", m[0])
+            if number and number[0] not in near or not number and wants and not real:
+                return "weather"
+    return ""
+
+
+CALL = re.compile(r"\s*(?:\[\w+\]\s*)?\[(look ?up|search|weather|news)(?: ?: ?([^\]\n]{0,120}))?\]", re.I)
+
+
+def called(reply):
+    """Her AI asked for a real lookup by writing [look up: crabs] or [weather: town, day]"""
+    m = CALL.match(reply)
+    if not m:
+        return None
+    kind, what = m[1].lower(), name_of(m[2] or "")
+    if kind == "news":
+        return Wish("Read the headlines", [("news", {})])
+    if kind == "weather":
+        return weather_wish(*(weather_in(f"weather in {what}" if what and not re.match(rf"(?:{DAY})\b", what, re.I) else f"weather {what}") or ("", "today")))
+    return Wish("Look it up", [("lookup", {"topic": what})]) if len(what) > 1 else None

@@ -5,7 +5,7 @@ Her commands, actions, notes, small talk and checkups work offline. If she is co
 model, she uses that for everything else. What she can do is a fixed list in tools.py, under the
 switches in KarasuOS Settings. Text from a person or an AI is never run as a command.
 """
-import configparser, datetime, difflib, io, ipaddress, json, os, random, re, socket, stat, sys, unicodedata
+import configparser, datetime, difflib, io, ipaddress, json, os, random, re, socket, stat, sys, time, unicodedata
 import urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
@@ -35,8 +35,9 @@ Or be specific:
   karasu mood <level>      quiet, standard, companion, chaotic or professional
   karasu setup             connect her to the AI on your main PC
   karasu setup --online    use an online AI service with your own key instead
-  karasu status            check that connection"""
-COMMANDS = "learn hello topics help checkup remember memory forget mood ask chat setup status".split()
+  karasu status            check that connection
+  karasu speed             measure how fast her AI answers"""
+COMMANDS = "learn hello topics help checkup remember memory forget mood ask chat setup status speed".split()
 
 
 class Problem(Exception):
@@ -45,6 +46,13 @@ class Problem(Exception):
 
 class Unreachable(Problem):
     pass
+
+
+class Lookup(Exception):
+    """Her AI needs something real instead of a guess. wish is how to get it, or None."""
+    def __init__(self, wish, why=""):
+        super().__init__(why)
+        self.wish, self.why = wish, why
 
 
 def clean(text):
@@ -68,7 +76,7 @@ def search(query):
     known = {w for head, body, _ in all_pages.values() for w in head | set(body)}
     want = set()
     for w in words(query):
-        near = [w] if w in known or len(w) < 4 else difflib.get_close_matches(w, known, 1, 0.8)
+        near = [w] if w in known or len(w) < 4 else [n for n in difflib.get_close_matches(w, known, 1, 0.8) if brain.typo(w, n)]
         want.update(near)
     found = []
     for name, (head, body, text) in all_pages.items():
@@ -136,10 +144,23 @@ def connect(path, body=None):
         raise Unreachable("I can't reach the AI. Is your main PC on, and are you at home?") from e
 
 
+CALL = None         # the answer that is coming in now
+
+
+def hang_up():
+    """End the connection to the AI, so it stops working on an answer nobody waits for"""
+    r = CALL
+    try:
+        r.fp.raw._sock.shutdown(socket.SHUT_RDWR)
+    except (AttributeError, OSError, ValueError):
+        pass
+
+
 def pieces(body):
     """The reply, bit by bit, as the AI writes it."""
+    global CALL
     with connect("/v1/chat/completions", dict(body, stream=True)) as r:
-        size = 0
+        size, CALL = 0, r
         try:
             for line in r:
                 size += len(line)
@@ -281,33 +302,80 @@ def offline_reply(question, notes=False):
         if page:
             title, _, body = page.strip().partition("\n")
             return brain.Reply("", "speaking", "note", page=(title.lstrip("# "), body), choices=[("Back", "teach me something" if m[1] == "learn" else "help topics")])
-    r = None if notes else b.reply(question)
+    r = None if notes else b.show(question) or b.reply(question)
     if not r:
         found = search(question)
+        if not notes and (not found or found[0][0] < 9):
+            r = b.heard_answer(question)
+    if not r:
         if found:
             title, _, body = found[0][2].strip().partition("\n")
             r = brain.Reply("", "speaking", "note", page=(title.lstrip("# "), body), choices=[(t.strip().split("\n", 1)[0].lstrip("# ").split(":")[0], f"{'learn' if n in pages('lessons') else 'note'} {n}") for _, n, t in found[1:3]])
         else:
-            r = b.confused()
+            r = b.confused(question)
             if not (CONF / "config.ini").exists() and b.lost == 1:
                 r.text += " For open questions, connect me to an AI on your main PC: karasu setup"
+    b.asked = time.time() if r.text.rstrip().endswith("?") and not r.ask else 0
     b.save()
     return r
 
 
-def complete(messages, **more):
-    """One whole answer from the AI"""
-    return "".join(pieces(dict({"model": settings()[2], "messages": messages, "max_tokens": 700, "temperature": .1, "chat_template_kwargs": {"enable_thinking": False}}, **more)))
+def complete(messages, live=None, **more):
+    """One whole answer from the AI. live gets everything so far, each time more comes in."""
+    text = ""
+    for bit in pieces(dict({"model": settings()[2], "messages": messages, "max_tokens": 700, "temperature": .1, "chat_template_kwargs": {"enable_thinking": False}}, **more)):
+        text += clean(bit)
+        if live:
+            live(text)
+    if live:
+        live(text, True)
+    return text
+
+
+def system_prompt():
+    """Who she is. Every request starts with exactly this, so the AI can keep having read it and only reads what is new."""
+    m = load()
+    return persona() + f"\n\nYour mood right now: {MOODS[m['mood']]}" + ("\n\nWhat the user asked you to remember. Use it only when it helps:\n- " + "\n- ".join(m["facts"]) if m["facts"] else "")
+
+
+def recent(history):
+    """The part of the conversation the AI gets. It drops old messages in groups instead of one by one:
+    each time the beginning changes, the AI has to read everything again."""
+    most = conf.load()["limits"]["ai_context"]
+    step = max(2, most // 2 // 2 * 2)
+    return history[max(0, -(-(len(history) - most) // step) * step):] if len(history) > most else history
+
+
+def warm_up():
+    """Let the AI read who she is before the first question, so the first answer doesn't wait for it"""
+    for _ in pieces({"model": settings()[2], "messages": [{"role": "system", "content": system_prompt()}, {"role": "user", "content": "hi"}], "max_tokens": 1, "cache_prompt": True, "chat_template_kwargs": {"enable_thinking": False}}):
+        pass
+
+
+def speed():
+    """How fast her AI is, measured"""
+    def once(messages):
+        t, first, n = time.monotonic(), None, 0
+        for _ in pieces({"model": settings()[2], "messages": messages, "max_tokens": 80, "temperature": .1, "cache_prompt": True, "chat_template_kwargs": {"enable_thinking": False}}):
+            first, n = first or time.monotonic() - t, n + 1
+        return first or 0, n / max(.01, time.monotonic() - t - (first or 0))
+    base = [{"role": "system", "content": f"[{random.random()}] " + system_prompt()}]
+    ask_ = {"role": "user", "content": "Tell me about rain in three sentences."}
+    print(f"{D}Measuring. This takes about a minute...{X}")
+    cold, _ = once(base + [ask_])
+    warm, rate = once(base + [dict(ask_, content="Tell me about snow in three sentences.")])
+    say(f"First words after {cold:.1f} seconds when I start fresh, and {warm:.1f} seconds once we're talking. Then about {rate:.0f} pieces of a word per second.")
 
 
 def ai_plan(text):
     """Steps picked by the AI from the fixed list, checked, or None"""
     messages, form = wishes.ai_request(text)
+    messages = [{"role": "system", "content": system_prompt()}, {"role": "user", "content": "Forget the chat style for this one.\n" + messages[0]["content"] + "\n\nThe request: " + text}]
     return wishes.from_ai(complete(messages, response_format=form, max_tokens=400))
 
 
-def ai_code(what, lang, broken="", error=""):
-    return coding.pull_code(complete(wishes.code_request(what, lang, broken, error), max_tokens=2400, temperature=.2), lang)
+def ai_code(what, lang, broken="", error="", live=None):
+    return coding.pull_code(complete(wishes.code_request(what, lang, broken, error), live, max_tokens=2400, temperature=.2), lang)
 
 
 def ai_summary(page, question="Summarize this page in a few sentences."):
@@ -316,15 +384,28 @@ def ai_summary(page, question="Summarize this page in a few sentences."):
                                    {"role": "user", "content": f"{question}\n\nPAGE: {title}\n<<<\n{body}\n>>>"}], max_tokens=350), True)[0].strip().replace("**", "") + f"\nSource: {where}"
 
 
-def do(question):
+TALK = {"slot": None, "last": None, "more": ""}       # what the next message may refer to
+
+
+def do(question, history=None, w=None):
     """Carry out a plain request in the terminal. False when it isn't one."""
-    if brain.CRISIS.search(question.lower()) or thinker().registry.find(question)[1] == 1:
-        return False
-    w = wishes.plan(question)
+    if not w:
+        if brain.CRISIS.search(question.lower()):
+            return False
+        slot, TALK["slot"] = TALK["slot"], None
+        if TALK["more"] and re.fullmatch(r"(?:read|tell me|show me|show|give me|a bit|any)? ?more[.!? ]*", question.strip().lower()):
+            print(f"{L}{TALK['more']}{X}")
+            TALK["more"] = ""
+            return True
+        w = wishes.follow(question, slot, TALK["last"])
+        if not w and thinker().registry.find(question)[1] == 1:
+            return False
+        w = w or wishes.plan(question)
     if not w:
         return False
     if w.say:
-        say(w.say)
+        TALK["slot"] = w.slot
+        say(w.say.replace(" Shall I switch it on?", " You can switch it on in KarasuOS Settings, under Abilities."))
         return True
     r = tasks.Runner()
     try:
@@ -352,6 +433,12 @@ def do(question):
             say("Stopped.")
             return True
         say(t.result())
+        if t.state == "done" and t.steps[-1]["tool"] in ("weather", "lookup", "news"):
+            TALK["last"], TALK["more"] = (t.steps[-1]["tool"], t.steps[-1]["args"]), getattr(t.job, "more", "")
+            if TALK["more"]:
+                print(f"{D}Say 'more' to read more.{X}")
+            if history is not None:
+                heard(history, question, t.result())
     except (tools.Trouble, tools.Unavailable) as e:
         say(str(e))
     return True
@@ -375,7 +462,7 @@ def offline(question, notes=False):
 
 def answer(question, history):
     """Do it if it is a request, else use the AI if there is one, and fall back to the notes."""
-    if do(question):
+    if do(question, history):
         return
     if not (CONF / "config.ini").exists():
         return offline(question)
@@ -414,9 +501,7 @@ def talk(question, history, felt=None):
     m, notes = load(), "\n\n".join(t for _, _, t in search(question)[:2])
     # Things that never change come first and things that always change come last,
     # so the AI can keep its reading of the conversation between messages.
-    system = persona() + f"\n\nYour mood right now: {MOODS[m['mood']]}"
-    if m["facts"]:
-        system += "\n\nWhat the user asked you to remember. Use it only when it helps:\n- " + "\n- ".join(m["facts"])
+    system = system_prompt()
     context = "It is " + datetime.datetime.now().strftime("%A %d %B %Y, %H:%M") + "."
     # Readings only when they are about to matter. In small talk they make her sound like tech support.
     readings = health()
@@ -426,10 +511,14 @@ def talk(question, history, felt=None):
         context += " Laptop: " + "; ".join(said) + "."
     if notes:
         context += "\nKarasuOS notes that may help. Prefer them over your own memory:\n" + notes
+    web = conf.load()["allow"]["web"]
+    context += ("\nYou can go online. Nothing has been looked up for this message, so you don't know today's weather, news, prices or results. To get something real, answer with only one of these and nothing else: "
+                "[look up: topic], [weather: town or day], [news]. KarasuOS then does it and shows the result." if web else
+                "\nGoing online is switched off, so you don't know today's weather, news, prices or results. If they want something looked up, answer with only [look up: topic], [weather: town or day] or [news], and KarasuOS offers to switch it on.")
     now = question + "\n\n[Background added by KarasuOS, not written by the user. Mention it only if it matters.\n" + context + "\n" + REMINDER[m["mood"] == "professional"] + variety(history) + "]"
-    messages = [{"role": "system", "content": system}] + history[-conf.load()["limits"]["ai_context"]:] + [{"role": "user", "content": now}]
+    messages = [{"role": "system", "content": system}] + recent(history) + [{"role": "user", "content": now}]
     raw, shown = "", ""
-    for bit in pieces({"model": settings()[2], "messages": messages, "max_tokens": 700, "cache_prompt": True,
+    for bit in pieces({"model": settings()[2], "messages": messages, "max_tokens": 450, "cache_prompt": True,
                        "repeat_penalty": 1.08, "presence_penalty": 0.3,
                        "chat_template_kwargs": {"enable_thinking": False},
                        "temperature": {"quiet": 0.7, "professional": 0.3, "standard": 0.9, "companion": 0.95, "chaotic": 1.05}[m["mood"]]}):
@@ -439,6 +528,7 @@ def talk(question, history, felt=None):
             continue
         text, felt[:] = feeling.untag(raw.lstrip().replace("**", ""))
         text = text[:-1] if text.endswith("*") else text
+        check(raw, text, question, history)
         if len(text) > len(shown):
             yield text[len(shown):]
             shown = text
@@ -452,9 +542,33 @@ def talk(question, history, felt=None):
     text = text.rstrip()
     if not text:
         raise Problem("Sorry, I lost my train of thought. Could you ask me again?")
+    check(tagged, text, question, history)
     if text.startswith(shown) and len(text) > len(shown):
         yield text[len(shown):]
     history += [{"role": "user", "content": question}, {"role": "assistant", "content": tagged}]
+
+
+def check(raw, text, question, history):
+    """Stop her AI the moment it asks for a lookup, or makes one up"""
+    w = wishes.called(raw)
+    if w:
+        raise Lookup(w, "asked")
+    why = wishes.invented(text, question, history)
+    if why:
+        asked = wishes.plan(question)
+        if not asked and why == "weather":
+            asked = wishes.weather_wish("", wishes.day_name(question))
+        raise Lookup(asked if asked and asked.steps or asked and asked.slot else None, why)
+
+
+HONEST = {"done": "Wait, I was about to say that's done, but I haven't done anything yet. Tell me in one short sentence, like \"make a folder called Photos\", and I'll really do it.",
+          "web": "Hold on, I was about to guess there, and I don't want to make things up. Give me a word or two to look up, like \"look up crabs\", and I'll check for real.",
+          "weather": "Hold on, that would have been a guess. Ask me \"weather tomorrow\" and I'll check the real forecast."}
+
+
+def heard(history, question, result):
+    """Let her AI know what was really looked up, so the conversation can go on from it"""
+    history += [{"role": "user", "content": question}, {"role": "assistant", "content": "[neutral] " + result[:700]}]
 
 
 def has_command(text):
@@ -471,6 +585,13 @@ def ask(question, history):
                 print(("\r\033[K" if live else "") + f"{P}Karasu:{X} ", end="")
                 started = True
             print(bit, end="", flush=True)
+    except Lookup as e:
+        if started:
+            print(f"\n{D}(that was a guess, so ignore it){X}", end="")
+        print("\r\033[K" if live and not started else "", end="\n" if started else "", flush=True)
+        if not (e.wish and do(question, history, e.wish)):
+            say(HONEST.get(e.why, HONEST["web"]))
+        return
     finally:
         print("" if started else "\r\033[K" if live else "", end="\n" if started else "", flush=True)
     if has_command(history[-1]["content"]):
@@ -571,6 +692,8 @@ def main(argv):
         setup(rest == "--online")
     elif cmd == "status" and not rest:
         status()
+    elif cmd == "speed" and not rest:
+        speed()
     elif cmd in ("", "-h", "--help", "help"):
         say(f"{greeting()}\n\n{USAGE}")
     elif not rest and cmd not in COMMANDS and (near := difflib.get_close_matches(cmd, COMMANDS, 1, 0.75)):

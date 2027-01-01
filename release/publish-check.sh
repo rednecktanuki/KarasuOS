@@ -9,7 +9,12 @@ name=$(basename "$iso"); dir=$(cd "$(dirname "$iso")" && pwd); bad=0
 ok() { echo "ok    $1"; }; no() { echo "TODO  $1"; bad=1; }
 sum=$(sha256sum "$iso" | cut -d' ' -f1); size=$(stat -c %s "$iso")
 (cd "$dir" && sha256sum -c "$name.sha256" >/dev/null 2>&1) && ok "checksum file matches" || no "no matching $name.sha256"
-if [ -s "$dir/$name.sha256.asc" ] && gpg --verify "$dir/$name.sha256.asc" "$dir/$name.sha256" 2>/dev/null; then ok "signature is good"; else echo "note  not signed. The website must say so (signature_url stays null)"; fi
+signers=$here/release/release-signers
+for f in "$name.sha256" "${name%-x86_64.iso}-upgrade.run"; do
+	if [ ! -s "$dir/$f.sig" ] || [ ! -s "$signers" ]; then echo "note  $f is not signed. The website must say so (signature_url stays null)"
+	elif ssh-keygen -Y verify -f "$signers" -I karasuos -n karasuos -s "$dir/$f.sig" < "$dir/$f" >/dev/null 2>&1; then ok "signature of $f is good"; else no "the signature of $f is wrong"; fi
+done
+[ -s "$dir/${name%-x86_64.iso}-upgrade.run" ] && ok "upgrade file exists" || no "no upgrade file for people who have an earlier version"
 . "$here/branding.conf"
 case $name in *-Private-*|*Prv-*) no "this is the private edition. It must never be published" ;; *-"${BRAND_CHANNEL^}"-x86_64.iso) ok "public edition" ;; *) no "the name does not say which edition this is" ;; esac
 [ "$size" -lt 2147483648 ] && ok "small enough for a GitHub release" || no "2 GiB or more: too big for one file in a GitHub release"

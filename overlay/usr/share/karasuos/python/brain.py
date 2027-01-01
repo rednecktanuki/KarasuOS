@@ -53,6 +53,15 @@ def tidy(text):
     return re.sub(r"[^a-z0-9+#. ]+", " ", text).replace(".", " ").split()
 
 
+def typo(word, near):
+    """Is near what was meant? Short words that differ in one letter are usually other words: spice isn't space."""
+    if word[0] != near[0]:
+        return False
+    if len(word) == len(near) and len(word) < 7 and sorted(word) != sorted(near) and near != "help":
+        return False
+    return True
+
+
 class Registry:
     """Every command, and how people ask for it."""
 
@@ -71,7 +80,7 @@ class Registry:
         if word in self.rare or word in STOP or len(word) < 3:
             return word
         near = difflib.get_close_matches(word, [w for w in self.rare if len(w) > 3 and abs(len(w) - len(word)) < 2], 1, {3: .85, 4: .74}.get(len(word), .78))
-        return near[0] if near else word
+        return near[0] if near and typo(word, near[0]) else word
 
     def find(self, text):
         """(command id, how sure from 0 to 1)"""
@@ -165,6 +174,11 @@ def part_of_day(h=None):
 class Brain:
     def __init__(self):
         self.registry, self.lines, self.lost = Registry(), Lines(), 0
+        self.asked = 0              # when she last ended on a question of her own
+        try:
+            self.shows = json.loads((conf.SHARE / "shows.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            self.shows = {}
         try:
             s = json.loads(STATE.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -216,8 +230,35 @@ class Brain:
         self.lost = 0
         return self.run(cid, low)
 
-    def confused(self):
+    def show(self, said):
+        """Something friendly about a show they named"""
+        words = " " + re.sub(r"\b(?:and|the|a)\b", " ", " ".join(re.sub(r"[^a-z0-9]+", " ", said.lower().replace("'", "")).split())) + " "
+        words = " ".join(words.split())
+        if len(words.split()) > 14 or re.match(r"(?:install|open|find|search|look|google|download|delete|play)\b", words):
+            return None
+        for name, s in self.shows.items():
+            want = " ".join(re.sub(r"\b(?:and|the|a)\b", " ", name).split())
+            if re.search(rf"\b{re.escape(want)}\b", words):
+                self.mood.feel("excited")
+                return Reply(s["say"], s["face"], "anime")
+        return None
+
+    def heard_answer(self, said):
+        """They answered a question of hers. Without an AI she can't follow it, but she can be nice about it."""
+        if time.time() - self.asked > 900 or len(said.split()) > 14 or said.strip().endswith("?"):
+            return None
+        if re.match(r"(?:how|what|why|where|when|who|which|can|could|would|do|does|is|are|will|should|help|fix|my)\b", said.strip().lower()):
+            return None
+        self.asked = 0
+        text, face = self.line("answered")
+        return Reply(text, face, "answered") if text else None
+
+    def confused(self, said=""):
         self.lost += 1
+        topic = re.sub(r"^(?:(?:what|who|where)(?:'?s| is| are| was| were)|tell me about|do you know(?: about)?|explain|what does|how does|define)\s+(?:an? |the )?", "", said.strip(" ?!."), flags=re.I)
+        if topic and topic != said.strip(" ?!.") and len(topic.split()) <= 6:
+            text, face = self.line("lostidea")
+            return Reply(text, face, choices=[(f"Look up {topic[:30]}", f"look up {topic}")] + self.menu())
         text, face = self.line("confused" if self.lost < 2 else "confusedagain")
         return Reply(text, face, choices=self.menu())
 
@@ -328,7 +369,7 @@ class Brain:
         if not why:
             return Reply("Nothing looks wrong right now. Memory, disk and processor all have room. If it happens again, ask me while it's slow.", "relieved", choices=[("Task manager", "task manager")])
         said = why[0] if len(why) == 1 else ", ".join(why[:-1]) + " and " + why[-1]
-        return Reply(f"I think I found it: {said}.", "focused", choices=[("Task manager", "task manager")] + ([("Free up space", "note space")] if "disk only" in said else []))
+        return Reply(f"I think I found it: {said}.", "thinking", choices=[("Task manager", "task manager")] + ([("Free up space", "note space")] if "disk only" in said else []))
 
     def do_online(self, _):
         n = machine.network()

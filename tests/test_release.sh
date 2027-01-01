@@ -28,4 +28,7 @@ karasuos_clean_target "$r"
 [ ! -e "$r/etc/machine-id" ] && [ ! -e "$r/etc/ssh/sshd_config.d/00-live.conf" ] && [ ! -e "$r/etc/ssh/ssh_host_ed25519_key" ] && [ ! -e "$r/etc/default/live.conf" ] && [ ! -s "$r/var/log/messages" ]
 ! grep -q 'password' "$r/etc/issue"
 if karasuos_clean_target /; then echo "FAIL: would clean the running system"; exit 1; fi
+# disk encryption: in the menu, nothing written before the last question, and the passphrase never in the settings file
+sed -n 's/^+//p' "$here/boot/mklive.patch" > "$t/new"; grep -q '"Encrypt" "Whole disk' "$t/new"; [ "$(grep -c CRYPT_PASS "$t/new")" -ge 5 ]; ! grep 'CRYPT_PASS' "$t/new" | grep -qE 'set_option|>>|CONF_FILE|echo'
+grep -q 'rd.luks.uuid=' "$t/new"; grep -B1 -A1 '^encrypt_disk$' <(sed 's/^ *//' "$t/new") >/dev/null
 echo "release: finds ten kinds of leaks, installer removes live login, keys and IDs"

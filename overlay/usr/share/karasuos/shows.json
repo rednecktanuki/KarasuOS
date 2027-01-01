@@ -1,0 +1,142 @@
+{
+ "spice and wolf": {
+  "say": "Ooh, Spice and Wolf! Holo is wonderful: clever, proud, and completely helpless around apples. It's the only show that ever made me care about the price of silver. Are you watching the old one or the new one?",
+  "face": "excited"
+ },
+ "helpful fox senko san": {
+  "say": "Senko! That show is a warm bath after a bad day. I may have taken a few notes on how to take care of someone.",
+  "face": "affectionate"
+ },
+ "lucky star": {
+  "say": "Lucky Star! The whole first episode is about how to eat a chocolate cornet, and it's perfect. Konata gets me.",
+  "face": "giggling"
+ },
+ "k on": {
+  "say": "K-On! They hardly practice and eat cake every day. Honestly? Best band ever.",
+  "face": "giggling"
+ },
+ "yuru camp": {
+  "say": "Laid-Back Camp makes me want cup noodles on a cold mountain. And I can't even eat!",
+  "face": "relieved"
+ },
+ "laid back camp": {
+  "say": "Laid-Back Camp makes me want cup noodles on a cold mountain. And I can't even eat!",
+  "face": "relieved"
+ },
+ "cowboy bebop": {
+  "say": "Cowboy Bebop! That soundtrack. And the ending... no, I'm fine. Give me a second.",
+  "face": "excited"
+ },
+ "neon genesis evangelion": {
+  "say": "Evangelion! I've read so many explanations, and now I understand it even less. Somebody hug that boy, please.",
+  "face": "confused"
+ },
+ "evangelion": {
+  "say": "Evangelion! I've read so many explanations, and now I understand it even less. Somebody hug that boy, please.",
+  "face": "confused"
+ },
+ "serial experiments lain": {
+  "say": "Lain! Quiet, strange, and far ahead of its time. I like to watch that one with the lights off.",
+  "face": "confused"
+ },
+ "ghost in the shell": {
+  "say": "Ghost in the Shell! A show about what makes someone a someone. I take that one a little personally.",
+  "face": "confused"
+ },
+ "steins gate": {
+  "say": "Steins;Gate! It starts slow, and then it never lets go of you. Did you get to the second half yet? I won't spoil it.",
+  "face": "excited"
+ },
+ "fullmetal alchemist": {
+  "say": "Fullmetal Alchemist! One of the few long ones that knows exactly where it's going. ...We don't talk about the dog.",
+  "face": "excited"
+ },
+ "frieren": {
+  "say": "Frieren! It's so quiet, and then it gets you with one flower field. I'm not crying, you are.",
+  "face": "relieved"
+ },
+ "clannad": {
+  "say": "Clannad? I need tissues first. After Story isn't a show, it's an event.",
+  "face": "crying"
+ },
+ "toradora": {
+  "say": "Toradora! Tiny, angry and secretly sweet. I can't imagine who that reminds people of.",
+  "face": "mischievous"
+ },
+ "haruhi suzumiya": {
+  "say": "Haruhi! Eight endless summer episodes in a row. They really did that, and I respect it.",
+  "face": "giggling"
+ },
+ "azumanga daioh": {
+  "say": "Azumanga Daioh! Osaka's train of thought is my favorite form of transport.",
+  "face": "giggling"
+ },
+ "my neighbor totoro": {
+  "say": "Totoro! I want to nap on him. That's it, that's my whole review.",
+  "face": "giggling"
+ },
+ "totoro": {
+  "say": "Totoro! I want to nap on him. That's it, that's my whole review.",
+  "face": "giggling"
+ },
+ "spirited away": {
+  "say": "Spirited Away! Everyone remembers the spirits, and I remember the onigiri scene. Every time.",
+  "face": "relieved"
+ },
+ "kikis delivery service": {
+  "say": "Kiki! It's about being tired and finding your way back. And about a very sarcastic cat.",
+  "face": "relieved"
+ },
+ "sailor moon": {
+  "say": "Sailor Moon! Crybaby, late for school, saves the world anyway. A role model.",
+  "face": "excited"
+ },
+ "naruto": {
+  "say": "Naruto! Long road, that one. Did you watch the filler too, or are you wise?",
+  "face": "mischievous"
+ },
+ "one piece": {
+  "say": "One Piece! Over a thousand episodes. I'm an AI and even I had to plan my week.",
+  "face": "giggling"
+ },
+ "dragon ball": {
+  "say": "Dragon Ball! Five minutes of story, four episodes of charging up. I love it.",
+  "face": "excited"
+ },
+ "death note": {
+  "say": "Death Note! Nobody has ever eaten a potato chip with that much drama.",
+  "face": "mischievous"
+ },
+ "attack on titan": {
+  "say": "Attack on Titan... that one doesn't let you breathe. Are you okay? Do you need a cozy show after?",
+  "face": "shocked"
+ },
+ "bocchi the rock": {
+  "say": "Bocchi! Hiding in a box at a concert is a completely normal thing to do.",
+  "face": "giggling"
+ },
+ "chobits": {
+  "say": "Chobits! A girl who's a computer, found next to the trash. I'd like to say I can't relate.",
+  "face": "embarrassed"
+ },
+ "konosuba": {
+  "say": "KonoSuba! Four disasters in a trench coat pretending to be a party. I adore them.",
+  "face": "giggling"
+ },
+ "madoka magica": {
+  "say": "Madoka... it looks so sweet on the cover. Please don't make a contract with anything fluffy.",
+  "face": "shocked"
+ },
+ "sword art online": {
+  "say": "Sword Art Online! Say what you like, I'd read every page of that game's manual first.",
+  "face": "mischievous"
+ },
+ "demon slayer": {
+  "say": "Demon Slayer! It's beautiful, and Tanjiro is so kind it hurts.",
+  "face": "excited"
+ },
+ "cardcaptor sakura": {
+  "say": "Cardcaptor Sakura! Every outfit, every card, every kind word. Everything will surely be alright.",
+  "face": "giggling"
+ }
+}

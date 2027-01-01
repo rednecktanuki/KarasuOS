@@ -176,16 +176,16 @@ Give me a rainy episode with one lamp on and I'm happy. {e=relieved}
 Never trust the smiling one with closed eyes. ...Not me! The other ones. {e=mischievous}
 Tell me your favorite and I'll tell you mine. You first! {e=excited}
 [programming]
-Start with the first error and ignore the rest. They often disappear together. {e=focused}
-Write the smallest version that works, then make it nicer. You've got this. {e=focused}
+Start with the first error and ignore the rest. They often disappear together. {e=thinking}
+Write the smallest version that works, then make it nicer. You've got this. {e=thinking}
 Explain it out loud to me, line by line. You'll find it before I do. {e=giggling}
-Good names save you later. If it's hard to name, it may be doing two things. {e=focused}
+Good names save you later. If it's hard to name, it may be doing two things. {e=thinking}
 Commit small and often. It's like leaving yourself breadcrumbs. {e=giggling}
-Turn on the warnings: -Wall -Wextra. They're there to help. {e=focused}
+Turn on the warnings: -Wall -Wextra. They're there to help. {e=thinking}
 Stuck for half an hour? Take a walk. I mean it, it works. {e=relieved}
-Test the odd cases: nothing, one, and too many. {e=focused}
+Test the odd cases: nothing, one, and too many. {e=thinking}
 Printing a value to see what it is counts as real debugging. {e=triumphant}
-Write a comment for why, not for what. Future you will be grateful. {e=focused}
+Write a comment for why, not for what. Future you will be grateful. {e=thinking}
 [compiled]
 It built! Ehehe, look at that. {e=triumphant}
 Clean and tidy. Nicely done! {e=triumphant}
@@ -215,7 +215,7 @@ Okay, all disconnected. {e=relieved}
 [batterylow]
 Battery's at {battery}%. Shall we find the charger? {e=shocked}
 We're down to {battery}%. Plug in soon, okay? {e=shocked}
-{battery}% left. Save your work first, then the charger. {e=focused}
+{battery}% left. Save your work first, then the charger. {e=thinking}
 [batterycritical]
 {battery}%! Please save everything now, then plug in. {e=shocked}
 The battery is almost empty. Save your work first! {e=shocked}
@@ -239,14 +239,14 @@ Updates are done, and nothing went wrong. {e=triumphant}
 All fresh and up to date! {e=giggling}
 [updatefail]
 Oh no, the update stopped partway. Run it again when the network is steady. It continues where it left off. {e=shocked}
-The update didn't finish. Don't worry, let's look together: run karasu-update again and read the last lines. {e=focused}
+The update didn't finish. Don't worry, let's look together: run karasu-update again and read the last lines. {e=thinking}
 [installok]
 All installed! It's in the menu. Go try it! {e=triumphant}
 Done! I hope you like it. {e=giggling}
 [error]
 Oh! Something went wrong there. Let's look at it together. {e=shocked}
 Hmm, that wasn't supposed to happen. What were you doing just before? {e=confused}
-An error. It's okay, we'll read it slowly. {e=focused}
+An error. It's okay, we'll read it slowly. {e=thinking}
 [ignored]
 Please save your work! I'm asking very nicely, for the last time. {e=angry}
 [loss]
@@ -295,13 +295,34 @@ Good! Now go enjoy it. {e=giggling}
 [help]
 Of course! What would you like to do? {e=giggling}
 Sure! Pick one, or just tell me in your own words. {e=giggling}
-Let's see how I can help. {e=focused}
+Let's see how I can help. {e=thinking}
 [confused]
 I'm sorry... what? Could you say that another way? {e=confused}
 Hmm, I don't know that one. I wish I did! {e=embarrassed}
 That one isn't in my notes, sorry. Here's what I can help with. {e=embarrassed}
 I'm not sure what you mean. Can you give me one more hint? {e=confused}
 You found something I don't know yet. {e=confused}
+[answered]
+Ooh, good answer! I'll remember that you said it, at least until I close this window. {e=giggling}
+Really? I like that. {e=giggling}
+Mm, I can see that. Thank you for telling me! {e=relieved}
+Ehehe, I had a feeling. {e=mischievous}
+That's a nice one. I don't know much about it without my AI, but I like how you said it. {e=giggling}
+Oh! Okay, that makes sense. {e=confused}
+Noted! I'm happy you answered me. {e=giggling}
+I was hoping you'd tell me. {e=affectionate}
+[lookedup]
+Found it! {e=excited}
+Okay, here's what I found. {e=giggling}
+Ooh, this is a good one! {e=excited}
+I looked it up for you! {e=giggling}
+Let me see... here we go. {e=thinking}
+I like this topic already. {e=confused}
+Ready? Here's the short version. {e=giggling}
+[lostidea]
+I don't know that one by heart. I could look it up, if you like! {e=confused}
+Hmm, that's new to me. Want me to look it up? {e=confused}
+Not in my notes! I can go and look, though. {e=giggling}
 [confusedagain]
 I'm still not getting it, sorry! Maybe one of these? {e=embarrassed}
 Let's try it from the other side. Is it one of these? {e=confused}
@@ -427,7 +448,7 @@ One small step, then the next. I'm right here. {e=relieved}
 Being stuck isn't the same as failing. You're learning where it hurts. {e=relieved}
 You've gotten through harder things than this. {e=relieved}
 Go slowly. Slow still gets there. {e=relieved}
-Let's find the smallest piece you can finish, and start with that. {e=focused}
+Let's find the smallest piece you can finish, and start with that. {e=thinking}
 [shutup]
 Okay, quiet time! Tap me if you need anything. {e=relieved}
 Shh, got it. I'll be here. {e=relieved}

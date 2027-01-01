@@ -1,16 +1,56 @@
 #!/bin/bash
-# Updates KarasuOS. Shows what will change and asks before doing it.
+# Updates this computer. Shows what will change and asks before doing it.
+#   karasu-update               programs from Void Linux, then a look for a newer KarasuOS
+#   karasu-update --file FILE   upgrade KarasuOS itself from a ...-upgrade.run file
+#   karasu-update --undo        go back to the KarasuOS from before the last upgrade
 set -uo pipefail
+SITE=https://rednecktanuki.github.io/KarasuOS SIGNERS=/usr/share/karasuos/release-signers
 tell() { [ "$(id -u)" -eq 0 ] || [ -z "${DISPLAY:-}" ] || karasu-desktop --event "$1" >/dev/null 2>&1 & }
 run() { if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi; }
 fail() { echo "The update did not finish. Run karasu-update again when the network is steady. It carries on where it stopped." >&2; tell updatefail; exit 1; }
+signed() { [ -s "$SIGNERS" ] && [ -s "$1.sig" ] && ssh-keygen -Y verify -f "$SIGNERS" -I karasuos -n karasuos -s "$1.sig" < "$1" >/dev/null 2>&1; }
+
+upgrade() {
+	[ -s "$1" ] && head -c 2000 "$1" | grep -aq '^# Upgrades this computer to KarasuOS' || { echo "That isn't a KarasuOS upgrade file." >&2; exit 1; }
+	if signed "$1"; then echo "The signature is good: this file comes from The Karasu Project."
+	elif [ -e "$1.sig" ] && [ -s "$SIGNERS" ]; then echo "The signature does NOT match this file. I won't use it. Delete it and download it again." >&2; exit 1
+	else read -rp "This file isn't signed. Only go on if you made it yourself or trust where it came from. Go on? [y/N] " a; case $a in [Yy]*) ;; *) echo "Nothing was changed."; exit 0 ;; esac; fi
+	run bash "$1" && tell updateok
+}
+
+newer() {     # is there a newer KarasuOS for everyone? Your personal edition is never replaced by it.
+	grep -q '^VARIANT="Private"' /etc/os-release && return 0
+	local found version url sum dir file
+	found=$(curl -fsSL --proto '=https' --max-time 20 "$SITE/releases.json" 2>/dev/null | python3 -c '
+import json, re, sys
+for r in json.load(sys.stdin)["releases"]:
+    if r.get("published") and re.fullmatch(r"[0-9.]+", r["version"]):
+        print(r["version"], r.get("upgrade_url") or "-", r.get("upgrade_sha256") or "-"); break' 2>/dev/null) || return 0
+	read -r version url sum <<< "$found"
+	[ -n "$version" ] && [ "$version" != "$(</etc/karasuos/version)" ] && [ "$(printf '%s\n%s\n' "$version" "$(</etc/karasuos/version)" | sort -V | tail -n1)" = "$version" ] || return 0
+	echo; echo "KarasuOS $version is out. You have $(</etc/karasuos/version)."
+	if [ ! -s "$SIGNERS" ] || [[ $url != https://github.com/rednecktanuki/KarasuOS/releases/download/* ]]; then echo "See $SITE/download/"; return 0; fi
+	read -rp "Upgrade now? Your files and settings stay. [Y/n] " a; case $a in [Nn]*) return 0 ;; esac
+	dir=$(mktemp -d); trap 'rm -rf "${dir:?}"' EXIT; file=$dir/upgrade.run
+	curl -fL --proto '=https' -o "$file" "$url" && curl -fsSL --proto '=https' -o "$file.sig" "$url.sig" || fail
+	[ "$(sha256sum < "$file" | cut -d' ' -f1)" = "$sum" ] && signed "$file" || { echo "The download isn't what The Karasu Project published, so I won't use it." >&2; exit 1; }
+	upgrade "$file"
+}
+
+case ${1:-} in
+	--file) upgrade "${2:?which file?}"; exit ;;
+	--undo) run test -s /var/lib/karasuos/before/undo.sh || { echo "There is nothing to go back to."; exit 1; }; run bash /var/lib/karasuos/before/undo.sh --undo; exit ;;
+	"") ;;
+	*) sed -n '2,5s/^# \{0,1\}//p' "$0"; exit ;;
+esac
 run xbps-install -S || fail
 run xbps-install -yu xbps || fail
 plan=$(run xbps-install -un) || fail
-if [ -z "$plan" ]; then echo "Everything is up to date."; exit 0; fi
+if [ -z "$plan" ]; then echo "Every program is up to date."; newer; exit 0; fi
 echo "$plan" | awk '{print "  " $1 "  (" $2 ")"}'
 read -rp "Install these $(echo "$plan" | wc -l) updates? [Y/n] " yes
 case $yes in [Nn]*) echo "Okay. Nothing was changed."; exit 0;; esac
 run xbps-install -yu || fail
 echo "Done. Restart if the kernel (linux) was in the list."
 tell updateok
+newer

@@ -49,13 +49,13 @@
     ],
     "ai": [
       [
-        "focused",
+        "thinking",
         "It's only a few steps. We'll take them one at a time."
       ]
     ],
     "development": [
       [
-        "focused",
+        "thinking",
         "We're working on it every day. Come peek!"
       ]
     ],
@@ -73,7 +73,7 @@
     ],
     "security": [
       [
-        "focused",
+        "thinking",
         "Thank you for reading this one. It matters."
       ]
     ],
@@ -149,14 +149,14 @@
     },
     {
       "ask": "How do I install it?",
-      "face": "focused",
+      "face": "thinking",
       "say": "Back up, write a USB drive, start from it, look around, then install. I'll walk you through each step.",
       "go": "installation/",
       "label": "Open the guide"
     },
     {
       "ask": "How do I verify a download?",
-      "face": "focused",
+      "face": "thinking",
       "say": "Compare its checksum with the one on the download page. It's one command, and it's worth it.",
       "go": "download/#verify",
       "label": "Show me the command"
@@ -191,6 +191,6 @@
     "mischievous": "Oh, I have an idea...",
     "relieved": "Phew. That was a little too close.",
     "affectionate": "He's cute, isn't he? His name is Mochi.",
-    "focused": "Give me a second. I'm working on it."
+    "thinking": "Give me a second. I'm working on it."
   }
 }

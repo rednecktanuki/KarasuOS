@@ -10,12 +10,14 @@
 4. **Sources.** `release/public.sh` collects and packs them. KarasuOS Lab's **Build the public version** does steps 2 and 4.
    Solve everything in `missing.txt`.
    Look at `report/licenses.txt` for anything new. Note both in `release/signoff/`.
-5. **Sign** (not yet for alphas, and the website says so). `release/sign.sh KarasuOS-....iso`. The private key never leaves your computer.
+5. **Sign.** Press **Sign public version** in KarasuOS Lab, or run `release/sign.sh FOLDER`. The first time, you make the key and its
+   passphrase. The private key never leaves your computer. Before the next build, copy `release-signers` (the public half) to `release/`,
+   so installed systems can check upgrades with it.
 6. **Check.** `release/publish-check.sh KarasuOS-....iso --write` must end with "Ready to publish."
-7. **Upload** to a new GitHub release: the image, `.sha256`, `.sha256.asc`, public key, `packages.tsv`,
+7. **Upload** to a new GitHub release: the image, `.sha256`, `upgrade.run`, both `.sig` files, `release-signers`, `packages.tsv`,
    `sbom.spdx.json` and the sources. Each file must be smaller than 2 GiB.
-8. **Publish.** Fill in the date and addresses in `site/releases.json`, set `"published": true`, run
-   `python3 site/build.py`, commit and push. The website updates in a few minutes.
+8. **Publish.** Fill in the date and addresses in `site/releases.json`, `upgrade_url`, `upgrade_sha256` and `signature_url`, set `"published": true`, run
+   `python3 site/build.py`, commit and push. Tag the version and run `release/known.sh`, so the next upgrade knows these files. The website updates in a few minutes.
 9. **Verify.** Download the image from the public address without signing in, compare its checksum, and start it.
 
 **Undo a website change:** `git revert` the commit and push.

@@ -25,7 +25,7 @@ karasu: download
 <h3>Linux</h3><p>Get the small <code>.sha256</code> file from the <a href="{{repo}}/releases">release page</a>, put it in the same folder, then:</p><pre tabindex="0"><code>sha256sum -c {{include file}}.sha256</code></pre>
 <h3>macOS</h3><pre tabindex="0"><code>shasum -a 256 {{include file}}</code></pre></div>
 <div><h3>If it doesn't match</h3><p>Delete the file and download it again. If it still doesn't match, don't use it, and please <a href="{{root}}security/#report">tell us</a>.</p>
-<h3>The signature</h3><p>A checksum can't show who made the file. A signature can. The first alpha isn't signed yet, so only download it from the button on this page.</p></div></div>
+<h3>The signature</h3>{{include signature}}</div></div>
 
 <div class="warn"><p><strong>Installing erases the disk or partitions you choose.</strong> Copy your files somewhere else first. This is alpha software, so don't put it on a computer you depend on.</p></div>
 <p><a class="chip" href="{{root}}installation/">Read the installation guide</a></p>

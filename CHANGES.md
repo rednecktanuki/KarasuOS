@@ -1,5 +1,22 @@
 # RavenOS became KarasuOS in 0.4.0. Older entries keep the old name.
 
+## 0.6.1
+- Upgrade without reinstalling: one file, sudo bash KarasuOS-...-upgrade.run. It keeps your files, accounts and changed settings, saves what it replaces, and sudo karasu-update --undo goes back
+- Karasu never shows a guess as weather, news or a search result. If her AI starts to make one up, she stops and looks it up for real, or says so
+- She understands the weather and searches however you say them, typos included, for any day of the coming week, and uses the town you saved or just asked about
+- Going online: if it's switched off she offers the switch, and goes on after your yes. She no longer says she can't
+- Follow-ups work: a town after "Which town?", "and tomorrow?", "what about lobsters?", "more"
+- You can see what she's doing and for how long, with a Stop button. Messages you send meanwhile wait their turn. A sound tells you when she's done, and a bubble if her window is closed
+- Programs appear as she writes them, with the step she's on
+- Lookups are two or three sentences with a source, and Read more for the rest
+- Without an AI she reads answers to her own questions, knows some shows, offers to look things up, and no longer mistakes "Spice" for "space"
+- New matching pictures for all 18 expressions. Thinking replaces focused, and excited has free hands
+- The installer can encrypt the whole disk: choose Encrypt, pick the disk, choose a passphrase
+- Public versions and upgrades can be signed with the project's own key, and karasu-update refuses a file whose signature is wrong
+- Her AI answers sooner: it reads who she is when her window opens, and re-reads the conversation less often. karasu speed measures it
+- KarasuOS Lab and Karasu AI come to the front, without a black window. Shut everything down really ends everything
+- Installed systems start in Hyper-V too. 0.6.0 had lost that fix
+
 ## 0.6.0
 - Karasu can do things now. Ask in plain words: folders, finding and sorting files, programs and windows, volume, brightness, Wi-Fi, reminders, updates, installing programs, sums and units. All of this works without an AI
 - Every result is checked. She says plainly when something failed, was stopped, or isn't possible on this computer

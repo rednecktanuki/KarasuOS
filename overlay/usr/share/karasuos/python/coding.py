@@ -133,6 +133,11 @@ def edit_project(job, name):
     return f"{f.name} is open in the editor."
 
 
+def so_far(reply):
+    """The code in an answer that is still being written"""
+    return (reply.split("```", 1)[1].split("\n", 1)[-1].split("```", 1)[0] if reply.count("```") and "\n" in reply.split("```", 1)[1] else "" if "`" in reply[:400] else reply).strip("\n")
+
+
 def pull_code(reply, lang):
     """The source code inside an AI's answer"""
     blocks = re.findall(r"```[\w+-]*\n(.*?)```", reply, re.S)

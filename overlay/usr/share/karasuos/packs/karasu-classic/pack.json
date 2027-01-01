@@ -22,6 +22,6 @@
     "mischievous": {"file": "mischievous.png", "move": "look"},
     "relieved":    {"file": "relieved.png",    "move": "sink"},
     "affectionate": {"file": "affectionate.png", "move": "look"},
-    "focused":     {"file": "focused.png",     "move": "none"}
+    "thinking":    {"file": "thinking.png",    "move": "look"}
   }
 }

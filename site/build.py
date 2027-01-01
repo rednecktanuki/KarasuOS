@@ -64,6 +64,13 @@ def part(name, root):
         old = [x for x in REL[1:] if x["published"]]
         if not old: return "<p>There are no earlier public releases. Older ones will be listed here with their checksums.</p>"
         return "<ul>" + "".join(f'<li><a href="{E(x["download_url"])}">{E(x["version"])} {E(x["channel"])}</a>, {E(x["date"])}. SHA-256: <code>{E(x["sha256"])}</code></li>' for x in old) + "</ul>"
+    if name == "signature":
+        if not r["signature_url"]:
+            return "<p>A checksum can't show who made the file. A signature can. This version isn't signed yet, so only download it from the button on this page.</p>"
+        f = E(r["file"])
+        return ("<p>A checksum can't show who made the file. A signature can. Get the <code>.sha256</code>, <code>.sha256.sig</code> and <code>release-signers</code> files from the "
+                f'<a href="{S["repo"]}/releases">release page</a>, then, in a terminal or the Windows Command Prompt:</p><pre tabindex="0"><code>ssh-keygen -Y verify -f release-signers -I karasuos -n karasuos -s {f}.sha256.sig &lt; {f}.sha256</code></pre>'
+                "<p>It should say <em>Good \"karasuos\" signature</em>. Then compare the checksum as above.</p>")
     if name == "next":
         if ALL[0] is r: return ""
         return (f'<p class="status">This page describes <strong>{E(ALL[0]["version"])}</strong>, which is still being tested. '

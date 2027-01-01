@@ -24,6 +24,13 @@ ASKED = {
 class T(unittest.TestCase):
     def setUp(self): self.b = brain.Brain()
 
+    def test_real_words_are_not_typos(self):
+        self.assertFalse(brain.typo("spice", "space")); self.assertTrue(brain.typo("batery", "battery")); self.assertTrue(brain.typo("sapce", "space"))
+
+    def test_shows_and_answers(self):
+        b = brain.Brain(); self.assertIn("Holo", b.show("Spice and Wolf").text); self.assertIsNone(b.show("find spice and wolf")); self.assertIsNone(b.show("hello"))
+        self.assertIsNone(b.heard_answer("probably bleach")); b.asked = time.time(); self.assertTrue(b.heard_answer("probably bleach").text); self.assertIsNone(b.heard_answer("probably bleach"))
+
     def test_everything_people_ask(self):
         for want, questions in ASKED.items():
             for q in questions.split("|"):
@@ -73,9 +80,9 @@ class T(unittest.TestCase):
     def test_face_follows_the_words(self):
         for text, want in {"You're right, that was my mistake.": "embarrassed", "I'm so sorry to hear that.": "crying", "Phew, nothing is lost.": "relieved", "Ooh, let me see!": "excited",
                            "Please back up first, this can't be undone.": "suspicious", "Hmm, I'm not sure.": "confused", "Hey, you're not alone.": "relieved", "I have an idea.": "mischievous",
-                           "Let me check that for you.": "focused", "The capital of France is Paris.": "speaking"}.items():
+                           "Let me check that for you.": "thinking", "The capital of France is Paris.": "speaking"}.items():
             self.assertEqual(feeling.cues(text)[0][1], want, text)
-        c = feeling.cues("Oh no, that was my mistake. Let me check. Phew, all fine!"); self.assertEqual([f for _, f in c], ["embarrassed", "focused", "relieved"])
+        c = feeling.cues("Oh no, that was my mistake. Let me check. Phew, all fine!"); self.assertEqual([f for _, f in c], ["embarrassed", "thinking", "relieved"])
         faces = set(json.loads((SHARE / "packs/karasu-classic/pack.json").read_text())["expressions"])
         self.assertLessEqual(set(feeling.TAGS.values()) | {f for f, _ in feeling.CLUES}, faces)
 

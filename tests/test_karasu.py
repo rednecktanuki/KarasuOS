@@ -120,6 +120,11 @@ class T(unittest.TestCase):
     def test_plain_question_needs_no_command(self):
         self.assertIn("nmtui", self.run_("my", "wifi", "is", "broken").stdout)
 
+    def test_guesses_are_never_shown_as_facts(self):
+        self.conf(); Fake.reply = "[happy] The forecast is clear, with a high of 65!"
+        out = self.run_("should i worry about the weather on my trip").stdout; self.assertNotIn("65!", out.split("guess")[-1]); self.assertRegex(out, "guess|permission|Which town")
+        Fake.reply = "[look up: crabs]"; out = self.run_("tell me of crabs").stdout; self.assertIn("permission", out); self.assertNotIn("[look", out)
+
     def test_memory(self):
         self.run_("remember", "likes dark roast"); self.run_("remember", "owns a ham radio")
         f = Path(self.d.name, ".config/karasu/memory.json")

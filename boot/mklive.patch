@@ -84,10 +84,18 @@ index dc59be7..2565256 100644
  
  # GRUB init tune for accessibility
 diff --git a/installer.sh b/installer.sh
-index 8a1ca4f..0c0f5e7 100755
+index 8a1ca4f..15eed5c 100755
 --- a/installer.sh
 +++ b/installer.sh
-@@ -97,7 +97,7 @@ WIDGET_SIZE="10 70"
+@@ -41,6 +41,7 @@ BOOTLOADER_DONE=
+ PARTITIONS_DONE=
+ NETWORK_DONE=
+ FILESYSTEMS_DONE=
++ENCRYPT_DONE=
+ MIRROR_DONE=
+ 
+ TARGETDIR=/mnt/target
+@@ -97,7 +98,7 @@ WIDGET_SIZE="10 70"
  DIALOG() {
      rm -f $ANSWER
      dialog --colors --keep-tite --no-shadow --no-mouse \
@@ -96,7 +104,7 @@ index 8a1ca4f..0c0f5e7 100755
          --cancel-label "Back" --aspect 20 "$@" 2>$ANSWER
      return $?
  }
-@@ -105,7 +105,7 @@ DIALOG() {
+@@ -105,7 +106,7 @@ DIALOG() {
  INFOBOX() {
      # Note: dialog --infobox and --keep-tite don't work together
      dialog --colors --no-shadow --no-mouse \
@@ -105,7 +113,7 @@ index 8a1ca4f..0c0f5e7 100755
          --title "${TITLE}" --aspect 20 --infobox "$@"
  }
  
-@@ -344,7 +344,8 @@ show_disks() {
+@@ -344,7 +345,8 @@ show_disks() {
          fi
      done
      # SATA/SCSI and Virtual disks (virtio)
@@ -115,7 +123,128 @@ index 8a1ca4f..0c0f5e7 100755
          echo "/dev/$dev"
          size=$(cat /sys/block/$dev/size)
          sectorsize=$(cat /sys/block/$dev/queue/hw_sector_size)
-@@ -640,7 +641,7 @@ menu_hostname() {
+@@ -435,6 +437,7 @@ show_partitions() {
+ 
+ menu_filesystems() {
+     local dev fstype fssize mntpoint reformat
++    forget_encrypt
+ 
+     while true; do
+         DIALOG --ok-label "Change" --cancel-label "Done" \
+@@ -497,6 +500,7 @@ menu_partitions() {
+         --menu "$MENULABEL" ${MENUSIZE} $(show_disks)
+     if [ $? -eq 0 ]; then
+         local device=$(cat $ANSWER)
++        forget_encrypt
+ 
+         DIALOG --title " Select the software for partitioning " \
+             --menu "$MENULABEL" ${MENUSIZE} \
+@@ -532,6 +536,104 @@ ${RESET}\n" 23 80
+     fi
+ }
+ 
++# ---- KarasuOS: a whole disk, encrypted, in one step ----
++# Layout: a small start area, /boot, and everything else inside LUKS. Nothing is written until "Install".
++CRYPT_PASS=
++part_of() {     # /dev/sda 2 -> /dev/sda2, /dev/mmcblk0 2 -> /dev/mmcblk0p2
++    case "$1" in *[0-9]) echo "$1p$2" ;; *) echo "$1$2" ;; esac
++}
++
++menu_encrypt() {
++    local disk size first second
++
++    DIALOG --title " Encrypt the whole disk " --yesno "
++${BOLD}This erases the WHOLE disk you choose${RESET}, and sets it up for you.
++You can skip BootLoader, Partition and Filesystems.\n\n
++Everything you save is then unreadable without your passphrase, even if the\n
++laptop is stolen. You type it each time the computer starts.\n\n
++${BOLD}${RED}If you forget the passphrase, your files are gone. Nobody can help.${RESET}\n\n
++Do you want this?" 17 78 || return
++    DIALOG --title " Select the disk to erase and encrypt " --menu "$MENULABEL" ${MENUSIZE} $(show_disks) || return
++    disk=$(cat $ANSWER)
++    if ! command -v cryptsetup >/dev/null || ! command -v sfdisk >/dev/null; then
++        DIALOG --msgbox "The encryption tools are missing on this image." ${MSGBOXSIZE}; return
++    fi
++    if lsblk -nro MOUNTPOINT "$disk" 2>/dev/null | grep -qv '^$'; then
++        DIALOG --msgbox "${BOLD}${RED}ERROR:${RESET} $disk is in use right now. Is it the USB stick you started from?" ${MSGBOXSIZE}; return
++    fi
++    size=$(($(cat /sys/block/$(basename "$disk")/size) / 2097152))
++    if [ "$size" -lt 12 ]; then
++        DIALOG --msgbox "$disk is too small. KarasuOS needs 12 GB for this." ${MSGBOXSIZE}; return
++    fi
++    while true; do
++        DIALOG --insecure --passwordbox "Choose a passphrase, at least 8 characters. Several words are easier to remember and harder to guess" 10 70 || return
++        first="$(cat $ANSWER)"
++        if [ "${#first}" -lt 8 ]; then INFOBOX "That's too short. Use at least 8 characters." 6 60; sleep 2; continue; fi
++        DIALOG --insecure --passwordbox "Enter the same passphrase again" ${INPUTSIZE} || return
++        second="$(cat $ANSWER)"; : >$ANSWER
++        [ "$first" = "$second" ] && break
++        INFOBOX "They don't match. Please enter them again." 6 60; sleep 2
++    done
++    CRYPT_PASS="$first"
++    sed -i -e "/^MOUNTPOINT .*/d" $CONF_FILE
++    # These don't exist yet. "Install" makes them, after one more question.
++    if [ -n "$EFI_SYSTEM" ]; then echo "MOUNTPOINT $(part_of $disk 1) vfat 512M /boot/efi 1" >>$CONF_FILE; fi
++    echo "MOUNTPOINT $(part_of $disk 2) ext4 1G /boot 1" >>$CONF_FILE
++    echo "MOUNTPOINT /dev/mapper/karasuos-root ext4 $((size - 2))G,encrypted / 1" >>$CONF_FILE
++    set_option ENCRYPT "$disk"
++    set_option BOOTLOADER "$disk"
++    set_option TEXTCONSOLE 0
++    BOOTLOADER_DONE=1; PARTITIONS_DONE=1; FILESYSTEMS_DONE=1; ENCRYPT_DONE=1
++}
++
++forget_encrypt() {      # the disk is set up by hand after all
++    [ -n "$(get_option ENCRYPT)" ] || return 0
++    sed -i -e "/^ENCRYPT .*/d" -e "/^MOUNTPOINT .*/d" $CONF_FILE
++    CRYPT_PASS=; ENCRYPT_DONE=; FILESYSTEMS_DONE=
++}
++
++crypt_fail() {
++    DIALOG --msgbox "${BOLD}${RED}ERROR:${RESET} $1\nCheck $LOG for errors." ${MSGBOXSIZE}
++    DIE 1
++}
++
++encrypt_disk() {
++    local disk=$(get_option ENCRYPT) start n
++    [ -n "$disk" ] || return 0
++    [ -n "$CRYPT_PASS" ] || crypt_fail "the passphrase is missing. Choose Encrypt in the menu again."
++    TITLE="Check $LOG for details ..."
++    INFOBOX "Setting up and encrypting $disk ..." 4 60
++    for n in $(lsblk -nrpo NAME "$disk" | tail -n +2); do swapoff "$n" >$LOG 2>&1; done
++    wipefs -af "$disk" >$LOG 2>&1
++    if [ -n "$EFI_SYSTEM" ]; then start="size=512M, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B"; else start="size=2M, type=21686148-6449-6E6F-744E-656564454649"; fi
++    printf 'label: gpt\n%s\nsize=1G, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4\ntype=0FC63DAF-8483-4772-8E79-3D69D8477DE4\n' "$start" | sfdisk --wipe always --wipe-partitions always "$disk" >$LOG 2>&1 || crypt_fail "$disk could not be partitioned."
++    blockdev --rereadpt "$disk" >$LOG 2>&1; udevadm settle >$LOG 2>&1
++    n=0; while [ ! -b "$(part_of $disk 3)" ] && [ $n -lt 20 ]; do sleep .5; n=$((n + 1)); done
++    # 256 MB of memory for the key, so it also opens on old computers with little of it
++    printf '%s' "$CRYPT_PASS" | cryptsetup luksFormat --batch-mode --type luks2 --pbkdf argon2id --pbkdf-memory 262144 --key-file - "$(part_of $disk 3)" >$LOG 2>&1 || crypt_fail "$(part_of $disk 3) could not be encrypted."
++    printf '%s' "$CRYPT_PASS" | cryptsetup open --key-file - "$(part_of $disk 3)" karasuos-root >$LOG 2>&1 || crypt_fail "the encrypted part could not be opened."
++    CRYPT_PASS=
++}
++
++encrypt_target() {      # the installed system has to ask for the passphrase when it starts
++    local disk=$(get_option ENCRYPT) uuid keymap
++    [ -n "$disk" ] || return 0
++    uuid=$(blkid -p -o value -s UUID "$(part_of $disk 3)")
++    keymap=$(get_option KEYMAP)
++    [ -n "$uuid" ] || crypt_fail "the encrypted part has no name."
++    sed -i -E "s/^(GRUB_CMDLINE_LINUX_DEFAULT=\")(.*)\"/\1rd.luks.uuid=$uuid${keymap:+ rd.vconsole.keymap=$keymap} \2\"/" $TARGETDIR/etc/default/grub
++    grep -q "rd.luks.uuid=$uuid" $TARGETDIR/etc/default/grub || crypt_fail "the start options could not be written."
++    # GRUB can't read the encrypted part, so the look of its menu moves to /boot
++    if [ -d $TARGETDIR/usr/share/grub/themes/karasuos ]; then
++        mkdir -p $TARGETDIR/boot/grub/themes && cp -r $TARGETDIR/usr/share/grub/themes/karasuos $TARGETDIR/boot/grub/themes/
++        sed -i 's|^GRUB_THEME=.*|GRUB_THEME=/boot/grub/themes/karasuos/theme.txt|' $TARGETDIR/etc/default/grub
++    fi
++    mkdir -p $TARGETDIR/etc/dracut.conf.d
++    echo 'add_dracutmodules+=" crypt "' >$TARGETDIR/etc/dracut.conf.d/91-karasuos-encryption.conf
++    INFOBOX "Preparing the start files for encryption ..." 4 60
++    chroot $TARGETDIR dracut --no-hostonly --add-drivers "ahci" --force --regenerate-all >$LOG 2>&1 || crypt_fail "the start files could not be made."
++}
++
+ menu_keymap() {
+     local _keymaps="$(find /usr/share/kbd/keymaps/ -type f -iname "*.map.gz" -printf "%f\n" | sed 's|.map.gz||g' | sort)"
+     local _KEYMAPS=
+@@ -640,7 +742,7 @@ menu_hostname() {
  
  set_hostname() {
      local hostname="$(get_option HOSTNAME)"
@@ -124,7 +253,7 @@ index 8a1ca4f..0c0f5e7 100755
  }
  
  menu_rootpassword() {
-@@ -660,6 +661,11 @@ menu_rootpassword() {
+@@ -660,6 +762,11 @@ menu_rootpassword() {
                  _secondpass="$(cat $ANSWER)"
              fi
              if [ -n "${_firstpass}" -a -n "${_secondpass}" ]; then
@@ -136,7 +265,7 @@ index 8a1ca4f..0c0f5e7 100755
                  if [ "${_firstpass}" != "${_secondpass}" ]; then
                      INFOBOX "Passwords do not match! Please enter again." 6 60
                      unset _firstpass _secondpass _again
-@@ -686,8 +692,8 @@ menu_useraccount() {
+@@ -686,8 +793,8 @@ menu_useraccount() {
  
      while true; do
          _preset=$(get_option USERLOGIN)
@@ -147,7 +276,7 @@ index 8a1ca4f..0c0f5e7 100755
          if [ $? -eq 0 ]; then
              _userlogin="$(cat $ANSWER)"
              # based on useradd(8) § Caveats
-@@ -696,9 +702,9 @@ menu_useraccount() {
+@@ -696,9 +803,9 @@ menu_useraccount() {
                  USERLOGIN_DONE=1
                  break
              else
@@ -159,7 +288,7 @@ index 8a1ca4f..0c0f5e7 100755
              fi
          else
              return
-@@ -707,7 +713,7 @@ menu_useraccount() {
+@@ -707,7 +814,7 @@ menu_useraccount() {
  
      while true; do
          _preset=$(get_option USERNAME)
@@ -168,7 +297,7 @@ index 8a1ca4f..0c0f5e7 100755
          DIALOG --inputbox "Enter a display name for login '$(get_option USERLOGIN)' :" \
              ${INPUTSIZE} "$_preset"
          if [ $? -eq 0 ]; then
-@@ -733,6 +739,11 @@ menu_useraccount() {
+@@ -733,6 +840,11 @@ menu_useraccount() {
                  _secondpass="$(cat $ANSWER)"
              fi
              if [ -n "${_firstpass}" -a -n "${_secondpass}" ]; then
@@ -180,7 +309,7 @@ index 8a1ca4f..0c0f5e7 100755
                  if [ "${_firstpass}" != "${_secondpass}" ]; then
                      INFOBOX "Passwords do not match! Please enter again." 6 60
                      unset _firstpass _secondpass _again
-@@ -821,7 +832,7 @@ set_bootloader() {
+@@ -821,7 +933,7 @@ set_bootloader() {
  
      # Check if it's an EFI system via efivars module.
      if [ -n "$EFI_SYSTEM" ]; then
@@ -189,7 +318,15 @@ index 8a1ca4f..0c0f5e7 100755
      fi
      echo "Running grub-install $grub_args $dev..." >$LOG
      chroot $TARGETDIR grub-install $grub_args $dev >$LOG 2>&1
-@@ -1274,6 +1285,21 @@ install_packages() {
+@@ -1196,6 +1308,7 @@ umount_filesystems() {
+     done
+     echo "Unmounting $TARGETDIR..." >$LOG
+     umount -R $TARGETDIR >$LOG 2>&1
++    if [ -e /dev/mapper/karasuos-root ]; then cryptsetup close karasuos-root >$LOG 2>&1; fi
+ }
+ 
+ log_and_count() {
+@@ -1274,6 +1387,21 @@ install_packages() {
      fi
  }
  
@@ -211,7 +348,7 @@ index 8a1ca4f..0c0f5e7 100755
  menu_services() {
      local sv _status _checklist=""
      # filter out services that probably shouldn't be messed with
-@@ -1342,10 +1368,9 @@ please do so before starting the installation.${RESET}" ${MSGBOXSIZE}
+@@ -1342,10 +1470,9 @@ please do so before starting the installation.${RESET}" ${MSGBOXSIZE}
      validate_useraccount
  
      if [ -z "$USERACCOUNT_DONE" ]; then
@@ -225,7 +362,15 @@ index 8a1ca4f..0c0f5e7 100755
      fi
  
      DIALOG --yesno "${BOLD}The following operations will be executed:${RESET}\n\n
-@@ -1404,6 +1429,7 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
+@@ -1356,6 +1483,7 @@ ${BOLD}Do you want to continue?${RESET}" 20 80 || return
+     unset TARGETFS
+ 
+     # Create and mount filesystems
++    encrypt_disk
+     create_filesystems
+ 
+     # check if there are any files in the root partition, ignoring lost+found
+@@ -1404,6 +1532,7 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
              xbps-remove -r $TARGETDIR -Ry "$pkg" >>$LOG 2>&1
          done
          rmdir $TARGETDIR/mnt/target
@@ -233,7 +378,15 @@ index 8a1ca4f..0c0f5e7 100755
      else
          # mount required fs
          mount_filesystems
-@@ -1493,7 +1519,7 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
+@@ -1482,6 +1611,7 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
+     fi
+ 
+     # install bootloader.
++    encrypt_target
+     set_bootloader
+ 
+     # menu for enabling services
+@@ -1493,7 +1623,7 @@ Root partition not empty! Aborting..." ${MSGBOXSIZE}
      umount_filesystems
  
      # installed successfully.
@@ -242,7 +395,7 @@ index 8a1ca4f..0c0f5e7 100755
  Do you want to reboot the system?" ${YESNOSIZE}
      if [ $? -eq 0 ]; then
          shutdown -r now
-@@ -1537,11 +1563,10 @@ menu() {
+@@ -1537,16 +1667,16 @@ menu() {
          AFTER_HOSTNAME="Timezone"
          DIALOG --default-item $DEFITEM \
              --extra-button --extra-label "Settings" \
@@ -255,7 +408,13 @@ index 8a1ca4f..0c0f5e7 100755
              "Mirror" "Select XBPS mirror" \
              "Hostname" "Set system hostname" \
              "Timezone" "Set system time zone" \
-@@ -1556,11 +1581,10 @@ menu() {
+             "RootPassword" "Set system root password" \
+             "UserAccount" "Set primary user name and password" \
++            "Encrypt" "Whole disk with a passphrase, easiest and safest" \
+             "BootLoader" "Set disk to install bootloader" \
+             "Partition" "Partition disk(s)" \
+             "Filesystems" "Configure filesystems and mount points" \
+@@ -1556,17 +1686,17 @@ menu() {
          AFTER_HOSTNAME="Locale"
          DIALOG --default-item $DEFITEM \
              --extra-button --extra-label "Settings" \
@@ -268,7 +427,14 @@ index 8a1ca4f..0c0f5e7 100755
              "Mirror" "Select XBPS mirror" \
              "Hostname" "Set system hostname" \
              "Locale" "Set system locale" \
-@@ -1586,7 +1610,7 @@ menu() {
+             "Timezone" "Set system time zone" \
+             "RootPassword" "Set system root password" \
+             "UserAccount" "Set primary user name and password" \
++            "Encrypt" "Whole disk with a passphrase, easiest and safest" \
+             "BootLoader" "Set disk to install bootloader" \
+             "Partition" "Partition disk(s)" \
+             "Filesystems" "Configure filesystems and mount points" \
+@@ -1586,7 +1716,7 @@ menu() {
  
      case $(cat $ANSWER) in
          "Keyboard") menu_keymap && [ -n "$KEYBOARD_DONE" ] && DEFITEM="Network";;
@@ -277,7 +443,17 @@ index 8a1ca4f..0c0f5e7 100755
          "Source") menu_source && [ -n "$SOURCE_DONE" ] && DEFITEM="Mirror";;
          "Mirror") menu_mirror && [ -n "$MIRROR_DONE" ] && DEFITEM="Hostname";;
          "Hostname") menu_hostname && [ -n "$HOSTNAME_DONE" ] && DEFITEM="$AFTER_HOSTNAME";;
-@@ -1617,13 +1641,12 @@ fi
+@@ -1594,7 +1724,8 @@ menu() {
+         "Timezone") menu_timezone && [ -n "$TIMEZONE_DONE" ] && DEFITEM="RootPassword";;
+         "RootPassword") menu_rootpassword && [ -n "$ROOTPASSWORD_DONE" ] && DEFITEM="UserAccount";;
+         "UserAccount") menu_useraccount && [ -n "$USERLOGIN_DONE" ] && [ -n "$USERPASSWORD_DONE" ] \
+-               && DEFITEM="BootLoader";;
++               && DEFITEM="Encrypt";;
++        "Encrypt") menu_encrypt && [ -n "$ENCRYPT_DONE" ] && DEFITEM="Install";;
+         "BootLoader") menu_bootloader && [ -n "$BOOTLOADER_DONE" ] && DEFITEM="Partition";;
+         "Partition") menu_partitions && [ -n "$PARTITIONS_DONE" ] && DEFITEM="Filesystems";;
+         "Filesystems") menu_filesystems && [ -n "$FILESYSTEMS_DONE" ] && DEFITEM="Install";;
+@@ -1617,13 +1748,12 @@ fi
  #
  # main()
  #

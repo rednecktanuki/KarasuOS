@@ -10,8 +10,8 @@ TAGS = {"happy": "giggling", "smile": "giggling", "giggle": "giggling", "gigglin
         "gentle": "relieved", "relieved": "relieved", "calm": "relieved", "content": "relieved", "reassuring": "relieved",
         "sad": "crying", "crying": "crying", "sorry": "embarrassed", "embarrassed": "embarrassed", "shy": "embarrassed", "flustered": "embarrassed",
         "excited": "excited", "proud": "triumphant", "triumphant": "triumphant", "smug": "idle", "teasing": "mischievous", "mischievous": "mischievous", "sly": "mischievous",
-        "curious": "confused", "confused": "confused", "puzzled": "confused", "worried": "shocked", "shocked": "shocked", "surprised": "shocked", "suspicious": "suspicious", "serious": "focused",
-        "focused": "focused", "thinking": "focused", "annoyed": "annoyed", "exasperated": "facepalm", "facepalm": "facepalm", "angry": "angry", "sleepy": "sleepy", "tired": "sleepy",
+        "curious": "confused", "confused": "confused", "puzzled": "confused", "worried": "shocked", "shocked": "shocked", "surprised": "shocked", "suspicious": "suspicious", "serious": "thinking",
+        "focused": "thinking", "thinking": "thinking", "annoyed": "annoyed", "exasperated": "facepalm", "facepalm": "facepalm", "angry": "angry", "sleepy": "sleepy", "tired": "sleepy",
         "neutral": "speaking", "speaking": "speaking", "idle": "idle"}
 TAG = re.compile(r"\s*[\[(]\s*(" + "|".join(TAGS) + r")\s*[\])]\s*", re.I)
 PART = re.compile(r"\s*[\[(][ a-z]{0,14}$", re.I)      # a tag that has only half arrived
@@ -32,7 +32,7 @@ CLUES = [(face, re.compile(p, re.I)) for face, p in (
     ("mischievous", r"\b(i have an idea|our (little )?secret|don't tell|heh+|what if we|sneaky)\b"),
     ("giggling", r"\b(e?hehe\w*|haha\w*|ahaha\w*|pff+|that's (so )?funny|just kidding|kidding)\b"),
     ("annoyed", r"\b(how rude|not fair|hmph|that('s| is) annoying)\b"),
-    ("focused", r"\b(let('s| me) (check|look|see|have a look|find out|try)|give me a (second|moment|minute)|working on it|step (one|1)|first,|run \"|run `|type \"|try this)|`[^`]+`"),
+    ("thinking", r"\b(let('s| me) (check|look|see|have a look|find out|try)|give me a (second|moment|minute)|working on it|step (one|1)|first,|run \"|run `|type \"|try this)|`[^`]+`"),
     ("confused", r"\b(i('m| am) not sure|i don't (know|understand|follow)|hmm+|what do you mean|not sure (what|which|i))\b"),
     ("giggling", r"\b(welcome back|good (morning|afternoon|evening)|hello|hi there|hey,? you|i('m| am) (happy|glad)|yes!|sounds (great|lovely|fun|nice)|have fun|enjoy|you're welcome|anytime|good choice|nice one|lovely)\b"),
 )]

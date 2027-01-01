@@ -5,4 +5,5 @@
 
 KarasuOS blocks incoming connections, sends no telemetry, runs no remote login
 service, and shows each Wi-Fi network a different hardware address.
-Version 0.1 does not encrypt the disk yet, so a stolen laptop can be read.
+If you chose Encrypt in the installer, a stolen laptop can not be read while it
+is off. Without it, it can. It can only be chosen while installing.

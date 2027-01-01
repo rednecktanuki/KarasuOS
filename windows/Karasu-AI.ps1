@@ -2,7 +2,7 @@
   Karasu AI: starts her language model on this PC with one click.
 
   -Install   copy it to %USERPROFILE%\.karasu\app, get llama.cpp if it is missing, and put a shortcut on the desktop
-  -Serve     used by the window itself: runs the model in a minimized PowerShell window
+  -Serve     used by the window itself: runs the model in a hidden PowerShell window
 
   -ShareOn, -ShareOff   used by the window, as administrator: open or close port 8080 for the home network
 
@@ -35,8 +35,18 @@ if ($ShareOn -or $ShareOff) {
     exit 0
 }
 
-# The minimized PowerShell window
+Add-Type -Namespace Karasu -Name Win -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int how);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);
+[DllImport("user32.dll")] public static extern bool IsWindow(System.IntPtr h);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern System.IntPtr FindWindow(string kind, string title);
+[DllImport("kernel32.dll")] public static extern System.IntPtr GetConsoleWindow();
+'@
+$engineWindow = Join-Path $PSScriptRoot 'engine-window'
+
+# The hidden PowerShell window. "Show its window" makes it visible.
 if ($Serve) {
+    [IO.File]::WriteAllText($engineWindow, [Karasu.Win]::GetConsoleWindow().ToInt64().ToString())
     $Host.UI.RawUI.WindowTitle = 'Karasu AI engine (closing this stops her AI)'
     # A smaller working area than llama.cpp's default, so the model and a virtual machine fit in 16 GB
     $more = @('-c', '4096', '-b', '512', '-ub', '256')
@@ -64,8 +74,10 @@ if ($Install) {
     }
     $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Karasu AI.lnk'
     $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-    $s.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    $s.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}"' -f (Join-Path $app 'Karasu-AI.ps1')
+    # Through conhost, because Windows Terminal doesn't hide a window that asks to be hidden
+    $s.TargetPath = Join-Path $env:SystemRoot 'System32\conhost.exe'
+    $s.Arguments = '"{0}" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{1}"' -f (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'), (Join-Path $app 'Karasu-AI.ps1')
+    $s.WindowStyle = 7
     $s.IconLocation = Join-Path $app 'karasu.ico'
     $s.WorkingDirectory = $app
     $s.Description = "Start Karasu's AI"
@@ -78,11 +90,18 @@ if ($Install) {
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, System.Net.Http
 [Windows.Forms.Application]::EnableVisualStyles()
 
+$black = [Karasu.Win]::GetConsoleWindow()
+if ($black -ne [IntPtr]::Zero) { [void][Karasu.Win]::ShowWindow($black, 0) }
+
 $first = $false
 $mutex = New-Object Threading.Mutex($true, 'KarasuAIWindow', [ref]$first)
 if (-not $first) {
-    [void][Windows.Forms.MessageBox]::Show('Karasu AI is already open. Look in the taskbar.', 'Karasu AI')
-    exit
+    # Already open: bring that window to the front, even if it was hidden or minimized
+    $h = [Karasu.Win]::FindWindow([NullString]::Value, 'Karasu AI')
+    if ($h -ne [IntPtr]::Zero) { [void][Karasu.Win]::ShowWindow($h, 9); [void][Karasu.Win]::SetForegroundWindow($h); exit }
+    if ([Windows.Forms.MessageBox]::Show('An older Karasu AI is stuck without a window. Close it and open a new one?', 'Karasu AI', 'YesNo', 'Question') -ne 'Yes') { exit }
+    Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*Karasu-AI.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    try { [void]$mutex.WaitOne(4000) } catch { }
 }
 
 function New-Key {
@@ -244,7 +263,7 @@ function Start-Karasu {
     $exe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $line = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Serve -Address {1}' -f $PSCommandPath, $script:ip
     if ($slow.Checked) { $line += ' -Cpu' }
-    $script:shell = Start-Process $exe -ArgumentList $line -WindowStyle Minimized -PassThru
+    $script:shell = Start-Process $exe -ArgumentList $line -WindowStyle Hidden -PassThru
     $script:since = Get-Date
     Set-State 'loading' 'Waking up...' 'Loading the model. This usually takes under a minute.'
 }
@@ -252,7 +271,7 @@ function Start-Karasu {
 function Stop-Karasu {
     Get-Engine | Stop-Process -Force -ErrorAction SilentlyContinue
     if ($script:shell -and -not $script:shell.HasExited) { Stop-Process -Id $script:shell.Id -Force -ErrorAction SilentlyContinue }
-    $script:shell = $null; $script:ask = $null; $script:try = $null
+    $script:shell = $null; $script:ask = $null; $script:try = $null; $peek.Text = 'Show its window'
     Set-State 'stopped' 'Asleep' 'Press Start when you want her AI. She still works without it.'
 }
 
@@ -302,11 +321,6 @@ function Update-State {
     if (-not $script:ask) { $script:ask = $http.GetAsync("http://$($script:ip):$port/health") }
 }
 
-Add-Type -Namespace Karasu -Name Win -MemberDefinition @'
-[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int how);
-[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);
-'@
-
 $copy.Add_Click({ if ($addr.Text) { [Windows.Forms.Clipboard]::SetText($addr.Text); $copy.Text = 'Copied' } })
 $show.Add_Click({
     if ($script:hide) { $keyText.Text = '(hidden)'; $show.Text = 'Show'; $script:hide = $null }
@@ -341,10 +355,13 @@ $lab.Add_Click({
 })
 $go.Add_Click({ if ($script:state -in 'loading', 'ready') { Stop-Karasu } else { Stop-Karasu; Start-Karasu } })
 $peek.Add_Click({
-    $w = $null
-    if ($script:shell -and -not $script:shell.HasExited) { $script:shell.Refresh(); $w = $script:shell.MainWindowHandle }
-    if ($w -and $w -ne [IntPtr]::Zero) { [void][Karasu.Win]::ShowWindow($w, 9); [void][Karasu.Win]::SetForegroundWindow($w) }
-    else { [void][Windows.Forms.MessageBox]::Show('There is no engine window that I started. If the AI is running, it was started somewhere else.', 'Karasu AI') }
+    $w = [IntPtr]::Zero
+    if (Test-Path $engineWindow) { try { $w = [IntPtr][int64]([IO.File]::ReadAllText($engineWindow)) } catch { } }
+    if ($script:shell -and -not $script:shell.HasExited -and $w -ne [IntPtr]::Zero -and [Karasu.Win]::IsWindow($w)) {
+        if ($peek.Text -eq 'Hide its window') { [void][Karasu.Win]::ShowWindow($w, 0); $peek.Text = 'Show its window' }
+        else { [void][Karasu.Win]::ShowWindow($w, 9); [void][Karasu.Win]::SetForegroundWindow($w); $peek.Text = 'Hide its window' }
+    }
+    else { $peek.Text = 'Show its window'; [void][Windows.Forms.MessageBox]::Show('There is no engine window that I started. If the AI is running, it was started somewhere else.', 'Karasu AI') }
 })
 $form.Add_FormClosing({
     param($sender, $e)
@@ -352,13 +369,14 @@ $form.Add_FormClosing({
         $a = [Windows.Forms.MessageBox]::Show("Stop Karasu's AI too?`n`nYes: stop it and free the memory.`nNo: leave it running.", 'Karasu AI', 'YesNoCancel', 'Question')
         if ($a -eq 'Cancel') { $e.Cancel = $true } elseif ($a -eq 'Yes') { Stop-Karasu }
     }
+    elseif ($script:shell -and -not $script:shell.HasExited) { Stop-Karasu }      # no hidden window stays behind
 })
 
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 1500
 $timer.Add_Tick({ Update-State })
-$form.Add_Shown({ $form.Activate(); Update-State; Start-Karasu; $timer.Start() })
+$form.Add_Shown({ [void][Karasu.Win]::ShowWindow($form.Handle, 9); [void][Karasu.Win]::SetForegroundWindow($form.Handle); $form.Activate(); Update-State; Start-Karasu; $timer.Start() })
 if ($script:ip) { $addr.Text = "http://$($script:ip):$port" }
 Set-State 'stopped' 'Asleep' ''
 [void]$form.ShowDialog()
-$timer.Stop(); $http.Dispose(); $thinker.Dispose(); $mutex.ReleaseMutex()
+$timer.Stop(); $http.Dispose(); $thinker.Dispose(); try { $mutex.ReleaseMutex() } catch { }

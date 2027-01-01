@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 import conf
 from tools import Trouble, tool
 
-AGENT = "KarasuOS/0.6 (https://github.com/rednecktanuki/KarasuOS)"
+AGENT = "KarasuOS/0.6.1 (https://github.com/rednecktanuki/KarasuOS)"
 MOST = 2_000_000
 SKY = {0: "clear sky", 1: "mostly clear", 2: "some clouds", 3: "cloudy", 45: "fog", 48: "freezing fog", 51: "light drizzle", 53: "drizzle", 55: "heavy drizzle", 61: "light rain", 63: "rain", 65: "heavy rain", 66: "freezing rain", 67: "freezing rain",
        71: "light snow", 73: "snow", 75: "heavy snow", 77: "snow grains", 80: "light showers", 81: "showers", 82: "heavy showers", 85: "snow showers", 86: "heavy snow showers", 95: "a thunderstorm", 96: "a thunderstorm with hail", 99: "a thunderstorm with hail"}
@@ -59,36 +59,113 @@ def data(job, url, **q):
         raise Trouble("The answer made no sense to me.") from None
 
 
-@tool("web", "Get the weather", town="town, or empty for the usual one", day="today or tomorrow")
+DAYS = "monday tuesday wednesday thursday friday saturday sunday".split()
+
+
+def which_days(day, dates):
+    """The places in the forecast that a day stands for. A day it doesn't cover is an error, never a guess."""
+    day, week = (day or "today").strip().lower(), [datetime.date.fromisoformat(d) for d in dates]
+    if day in ("today", "now", "tonight"):
+        return [0]
+    if day == "tomorrow":
+        return [1]
+    if day in ("week", "this week", "next days"):
+        return list(range(len(week)))
+    if day in ("weekend", "this weekend"):
+        return [i for i, d in enumerate(week) if d.weekday() >= 5][:2 if week[0].weekday() != 6 else 1]
+    hit = [i for i, d in enumerate(week) if DAYS[d.weekday()] == day or d.isoformat() == day]
+    if not hit:
+        raise Trouble("I can only see today and the next six days.")
+    return hit[:1]
+
+
+@tool("web", "Get the weather", town="town, or empty for the usual one", day="today, tomorrow, a weekday, weekend or week")
 def weather(job, town="", day="today"):
     s = conf.load()
     town = town or s["web"]["town"]
     if not town:
         raise Trouble("Which town? You can also set your usual one in KarasuOS Settings, under Abilities.")
-    found = data(job, "https://geocoding-api.open-meteo.com/v1/search", name=town, count=1).get("results")
+    # "Springfield, Illinois": the service only knows the first part, so the rest picks among its answers
+    name, _, region = (x.strip() for x in town.partition(","))
+    found = data(job, "https://geocoding-api.open-meteo.com/v1/search", name=name, count=10).get("results")
+    if not found and " " in name and not region:
+        name, _, region = name.rpartition(" ")
+        found = data(job, "https://geocoding-api.open-meteo.com/v1/search", name=name, count=10).get("results")
+        found = [p for p in found or [] if near(p, region)]
     if not found:
         raise Trouble(f"I can't find a town called {town}.")
+    if region:
+        fits = [p for p in found if near(p, region)]
+        if not fits:
+            raise Trouble(f"I found {name}, but not in {region}.")
+        found = fits
     p, f = found[0], s["web"]["fahrenheit"]
-    w = data(job, "https://api.open-meteo.com/v1/forecast", latitude=round(p["latitude"], 2), longitude=round(p["longitude"], 2), timezone="auto", forecast_days=2, current="temperature_2m,weather_code",
+    w = data(job, "https://api.open-meteo.com/v1/forecast", latitude=round(p["latitude"], 2), longitude=round(p["longitude"], 2), timezone="auto", forecast_days=7, current="temperature_2m,weather_code",
              daily="weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max", temperature_unit="fahrenheit" if f else "celsius")
     try:
-        i, d, u = 1 if day == "tomorrow" else 0, w["daily"], "°F" if f else "°C"
-        lo, hi, rain = round(d["temperature_2m_min"][i]), round(d["temperature_2m_max"][i]), d["precipitation_probability_max"][i]
+        d, u = w["daily"], "\u00b0F" if f else "\u00b0C"
         where = ", ".join(x for x in (p["name"], p.get("admin1"), p.get("country_code")) if x)
-        now = f"It's {round(w['current']['temperature_2m'])}{u} right now with {SKY.get(w['current']['weather_code'], 'changing skies')}. " if not i else ""
-        tip = " Take an umbrella!" if (rain or 0) >= 50 else ""
-        return f"{where}: {now}{'Tomorrow' if i else 'Today'} looks like {SKY.get(d['weather_code'][i], 'changing skies')}, {lo} to {hi}{u}, with a {rain or 0}% chance of rain.{tip}\nSource: open-meteo.com"
-    except (KeyError, IndexError, TypeError):
+        rows, wet = [], 0
+        days = which_days(day, d["time"])
+        for i in days:
+            lo, hi, rain = round(d["temperature_2m_min"][i]), round(d["temperature_2m_max"][i]), d["precipitation_probability_max"][i] or 0
+            wet = max(wet, rain)
+            when = ("Today", "Tomorrow")[i] if i < 2 else datetime.date.fromisoformat(d["time"][i]).strftime("%A")
+            sky = SKY.get(d["weather_code"][i], "changing skies")
+            rows.append(f"{when}: {sky}, {lo} to {hi}{u}, {rain}% chance of rain.")
+        now = f"Right now it's {round(w['current']['temperature_2m'])}{u}, {SKY.get(w['current']['weather_code'], 'changing skies')}. " if days == [0] else ""
+        tip = " Take an umbrella!" if wet >= 50 and len(days) == 1 else ""
+        return f"{where}: {now}{rows[0]}{tip}\nSource: open-meteo.com" if len(rows) == 1 else f"{where}:\n" + "\n".join(rows) + "\nSource: open-meteo.com"
+    except (KeyError, IndexError, TypeError, ValueError):
         raise Trouble("The weather service sent something I can't read.") from None
+
+
+STATES = dict(zip("al ak az ar ca co ct de fl ga hi id il in ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd oh ok or pa ri sc sd tn tx ut vt va wa wv wi wy".split(),
+    "Alabama,Alaska,Arizona,Arkansas,California,Colorado,Connecticut,Delaware,Florida,Georgia,Hawaii,Idaho,Illinois,Indiana,Iowa,Kansas,Kentucky,Louisiana,Maine,Maryland,Massachusetts,Michigan,Minnesota,Mississippi,Missouri,Montana,Nebraska,Nevada,New Hampshire,New Jersey,New Mexico,New York,North Carolina,North Dakota,Ohio,Oklahoma,Oregon,Pennsylvania,Rhode Island,South Carolina,South Dakota,Tennessee,Texas,Utah,Vermont,Virginia,Washington,West Virginia,Wisconsin,Wyoming".split(",")))
+
+
+def near(place, region):
+    """Does this place lie in that state or country?"""
+    r = region.lower().replace(".", "").split(",")[0].strip()
+    names = [str(place.get(k) or "").lower() for k in ("admin1", "admin2", "country", "country_code")]
+    return r in names or STATES.get(r, "-").lower() in names or r in ("usa", "us", "united states") and place.get("country_code") == "US" or r == "uk" and place.get("country_code") == "GB"
+
+
+@tool("web", "Remember your usual town", town="town")
+def set_town(job, town):
+    s = conf.load()
+    s["web"]["town"] = town.strip()[:80]
+    conf.save(s)
+    if conf.load()["web"]["town"] != town.strip()[:80]:
+        raise Trouble("I couldn't save it.")
+    return f"Okay, {town.strip()} is your usual town now. It's only saved on this computer."
+
+
+def short(text, most=330):
+    """The first two sentences, or three short ones, without pronunciation and other brackets"""
+    while re.search(r"\([^()]*\)", text):
+        text = re.sub(r"\s*\([^()]*\)", "", text)
+    text = re.sub(r"\s+([,.;])", r"\1", " ".join(text.split()))
+    out = ""
+    for n, s in enumerate(re.split(r"(?<=[a-z0-9\"'\u201d)][.!?])\s+(?=[A-Z\"\u201c])", text)):
+        if n and (n >= 3 or len(out) + len(s) > most or n == 2 and len(out) > 220):
+            break
+        out += (" " if out else "") + s
+    return out if len(out) <= 600 else out[:590].rsplit(" ", 1)[0] + "..."
 
 
 @tool("web", "Look something up on Wikipedia", topic="what to look up")
 def lookup(job, topic):
-    q = data(job, "https://en.wikipedia.org/w/api.php", action="query", format="json", generator="search", gsrsearch=topic, gsrlimit=1, prop="extracts|info", exintro=1, explaintext=1, exsentences=4, inprop="url")
+    q = data(job, "https://en.wikipedia.org/w/api.php", action="query", format="json", generator="search", gsrsearch=topic, gsrlimit=1, prop="extracts|info", exintro=1, explaintext=1, inprop="url")
     pages = list((q.get("query") or {}).get("pages", {}).values())
-    if not pages or not pages[0].get("extract"):
+    if not pages or not (pages[0].get("extract") or "").strip():
         raise Trouble(f"Wikipedia has nothing clear on {topic}.")
-    return f"{pages[0]['title']}: {pages[0]['extract'].strip()[:900]}\nSource: {pages[0].get('fullurl', 'en.wikipedia.org')}"
+    p = pages[0]
+    whole, brief, url = p["extract"].strip()[:6000], short(p["extract"].strip()), p.get("fullurl", "https://en.wikipedia.org")
+    job.topic = p["title"]
+    if len(whole) > len(brief) + 80:
+        job.more = f"{p['title']}\n\n{whole}\n\nSource: {url}"
+    return f"{brief}\nSource: {url}"
 
 
 @tool("web", "Read the news headlines")

@@ -24,7 +24,7 @@ except (ValueError, ImportError):
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ.get("KARASU_SHARE", "/usr/share/karasuos") + "/python")
-import brain, conf, feeling, machine, tasks, tools, wishes
+import brain, coding, conf, feeling, machine, tasks, tools, wishes
 _l = SourceFileLoader("karasu", os.environ.get("KARASU_BIN", "/usr/bin/karasu"))
 karasu = importlib.util.module_from_spec(importlib.util.spec_from_loader("karasu", _l))
 _l.exec_module(karasu)
@@ -126,7 +126,7 @@ class Pack:
 
     def get(self, face, height):
         """(picture, clickable area) at this height, kept for the few faces used last"""
-        face = face if self.has(face) else "idle"
+        face = face if self.has(face) else "focused" if face == "thinking" and self.has("focused") else "idle"     # focused: packs from before 0.6.1
         key = (face, height)
         if key not in self.cache:
             try:
@@ -545,7 +545,10 @@ class Chat:
 
     def __init__(self, app):
         self.app, self.history, self.busy, self.pending, self.large, self.live = app, [], False, "", False, None
-        self.wish = None                     # a task that waits for a yes
+        self.wish = None                     # what happens on a yes: a task, or a function
+        self.turn, self.queue, self.since, self.doing = 0, [], None, ""
+        self.warm = -1e9
+        self.slot, self.last, self.more = None, None, ""        # what the next message may refer to
         w = self.win = Gtk.Window(application=app, title="Talk to Karasu", decorated=False, skip_taskbar_hint=False, resizable=False)
         see_through(w)
         w.connect("draw", lambda _w, c: wipe(c))
@@ -569,6 +572,16 @@ class Chat:
         self.scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.scroll.add(self.list)
         self.flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=6, row_spacing=4, column_spacing=4)
+        # What she is doing right now, for how long, and a way to stop it
+        self.strip = Gtk.Box(spacing=7, no_show_all=True)
+        self.spin, self.state = Gtk.Spinner(), Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        self.state.get_accessible().set_name("What Karasu is doing")
+        halt = button("Stop", app.stop, tip="Stop what she is doing")
+        self.strip.pack_start(self.spin, False, False, 2)
+        self.strip.pack_start(self.state, True, True, 0)
+        self.strip.pack_end(halt, False, False, 0)
+        for x in (self.spin, self.state, halt):
+            x.show()
         row = Gtk.Box(spacing=6)
         self.entry = Gtk.Entry(placeholder_text="Ask me something, or type help")
         self.entry.set_max_length(2000)
@@ -577,6 +590,7 @@ class Chat:
         row.pack_start(button("Send", self.send), False, False, 0)
         box.pack_start(top, False, False, 0)
         box.pack_start(self.scroll, True, True, 0)
+        box.pack_start(self.strip, False, False, 0)
         box.pack_start(self.flow, False, False, 0)
         box.pack_end(row, False, False, 0)
         w.add(box)
@@ -631,6 +645,15 @@ class Chat:
         self.place()
         self.app.companion.layer(True)
         self.entry.grab_focus()
+        if self.app.has_ai() and not self.busy and time.monotonic() - self.warm > 1800:
+            self.warm = time.monotonic()
+            threading.Thread(target=self.warming, daemon=True).start()
+
+    def warming(self):
+        try:
+            karasu.warm_up()
+        except Exception:       # no AI right now. Asking her something will say so
+            self.warm = -1e9
 
     def hide(self):
         self.win.hide()
@@ -653,6 +676,7 @@ class Chat:
         for c in self.list.get_children() + self.flow.get_children():
             c.destroy()
         self.history, self.live, self.pending = [], None, ""
+        self.queue, self.wish, self.slot, self.last, self.more = [], None, None, None, ""
         self.choices([("What can you do?", "help")])
 
     # Messages
@@ -742,73 +766,173 @@ class Chat:
             self.down()
             if after:
                 after()
+            GLib.idle_add(self.rest)
+
+    # Busy and done
+    def working(self):
+        return self.busy or self.app.runner.busy()
+
+    def begin(self, doing):
+        """Show what she is doing. The clock starts with the first step and runs until everything is done."""
+        self.doing = doing
+        if self.since is None:
+            self.since = time.monotonic()
+            self.spin.start()
+            self.strip.show()
+            GLib.timeout_add(500, self.pulse)
+        self.pulse()
+
+    def pulse(self):
+        if self.since is None:
+            return False
+        t, n = self.app.runner.now, int(time.monotonic() - self.since)
+        doing = self.doing
+        if t and not self.busy:
+            i = next((i for i, x in enumerate(t.steps) if x["state"] == "running"), 0)
+            doing = tools.TOOLS[t.steps[i]["tool"]].title + (f", step {i + 1} of {len(t.steps)}" if len(t.steps) > 1 else "") + (f" ({t.progress})" if t.progress else "")
+        self.state.set_text(f"{doing}  {n // 60}:{n % 60:02}" + (f"   ({len(self.queue)} waiting)" if self.queue else ""))
+        return True
+
+    def rest(self):
+        """When nothing is running any more: say that it's done, then take the next message that waited"""
+        if self.working():
+            return False
+        if self.since is not None:
+            took, self.since = time.monotonic() - self.since, None
+            self.spin.stop()
+            self.strip.hide()
+            hidden = not self.win.get_visible()
+            if hidden or took >= 4:
+                self.app.play("success")
+            if hidden:
+                rows = [x.label.get_text() for x in self.list.get_children() if x.label.get_style_context().has_class("k-her")]
+                text = self.live[1] if self.live else rows[-1] if rows else "All done!"
+                self.app.bubble.say(text[:180] + ("..." if len(text) > 180 else ""), self.app.companion.face or "speaking", [("Show me", "/chat")], essential=True)
+        if self.queue and not self.live and not self.wish and not self.pending:
+            said, row, note = self.queue.pop(0)
+            note.destroy()
+            self.ask(said)
+        return False
+
+    def wait_turn(self, said, row=None):
+        """Keep a message until she is free"""
+        row = row or self.message(said, mine=True)
+        note = Gtk.Label(label="waiting")
+        note.get_style_context().add_class("k-dim")
+        row.pack_end(note, False, False, 0)
+        note.show()
+        self.queue.append((said, row, note))
+
+    def give_up(self):
+        """Stop was pressed while her AI was at work. Whatever it still sends is ignored."""
+        self.turn += 1
+        self.busy = False
+        karasu.hang_up()
+        w, self.wait = getattr(self, "wait", None), None
+        if w and w.get_parent() and w.label.get_text() == "...":
+            w.destroy()
+        self.app.companion.talk(False)
+        self.speak("Stopped.", "relieved")
+        self.rest()
 
     # Asking
     def send(self):
         said = karasu.clean(self.entry.get_text()).strip()
-        if said and (not self.busy or said.lower().startswith(("stop", "cancel"))):
+        if said:
             self.entry.set_text("")
             self.ask(said, said)
 
     def ask(self, said, label=None):
-        if self.busy:
-            if said.lower().startswith(("stop", "cancel")):
-                self.app.stop()
+        halt = re.fullmatch(r"(stop|stop that|stop it|cancel|cancel that|abort)[.! ]*", said.lower())
+        if self.working() and halt:
+            if label:
+                self.message(label, mine=True)
+            self.app.stop()
             return
+        # Installing can take many minutes, so talking goes on meanwhile. Everything else is answered in order.
+        t = self.app.runner.now
+        if self.busy or self.queue and label or t and not any(tools.TOOLS[x["tool"]].group == "software" for x in t.steps):
+            return self.wait_turn(said)
         self.complete()
-        if label:
-            self.message(label, mine=True)
+        self.said_row = self.message(label, mine=True) if label else None
+        yes = re.fullmatch(r"(yes|yeah|yep|y|sure|ok|okay|do it|go ahead|allow it|yes,? (?:do it|please|go ahead))[.! ]*", said.lower())
+        no = re.fullmatch(r"(no|nope|n|cancel|never ?mind|stop|don't|not now|no,? thanks?)[.! ]*", said.lower())
         if self.pending:
             action, self.pending = self.pending, ""
-            if re.fullmatch(r"(yes|yeah|yep|y|sure|ok|okay|do it|yes,? do it)[.! ]*", said.lower()):
+            if yes:
                 return self.speak(brain.SPOKEN.get(action) or self.app.brain.line("shutdown")[0], "speaking", after=lambda: self.app.act(action))
-            if re.fullmatch(r"(no|nope|n|cancel|never ?mind|stop)[.! ]*", said.lower()):
+            if no:
                 return self.speak("Okay, I left everything as it was.", "relieved")
-        cid, sure = self.app.brain.registry.find(said)
         if self.wish:
             t, self.wish = self.wish, None
-            if re.fullmatch(r"(yes|yeah|yep|y|sure|ok|okay|do it|go ahead|yes,? do it)[.! ]*", said.lower()):
-                return self.app.work(t)
-            if re.fullmatch(r"(no|nope|n|cancel|never ?mind|stop|don't)[.! ]*", said.lower()):
+            if yes:
+                return t() if callable(t) else self.app.work(t)
+            if no:
                 return self.speak("Okay, I left everything as it was.", "relieved")
-        if re.fullmatch(r"(stop|stop that|stop it|cancel|cancel that|abort)[.! ]*", said.lower()) and self.app.stop():
-            return
-        if not said.startswith("/") and not brain.CRISIS.search(said.lower()) and sure < 1:
-            w = wishes.plan(said)
+        slot, self.slot = self.slot, None
+        if slot and no:
+            return self.speak("Okay, never mind!", "relieved")
+        if self.more and re.fullmatch(r"(?:read|tell me|show me|show|give me|a bit|any)? ?more[.!? ]*", said.lower()):
+            return self.read_more()
+        cid, sure = self.app.brain.registry.find(said)
+        if not said.startswith("/") and not brain.CRISIS.search(said.lower()):
+            w = wishes.follow(said, slot, self.last) or (wishes.plan(said) if sure < 1 else None)
             if w:
                 return self.fulfil(w, said)
         local = said.startswith("/") or re.match(r"(note|learn) [\w-]+$", said) or cid and sure >= .8 or brain.CRISIS.search(said.lower())
         if local or not self.app.has_ai():
             return self.answer(said)
         self.busy = True
-        self.app.companion.set_face("focused", move=False)
+        self.turn += 1
+        self.app.companion.set_face("thinking", move=False)
         self.wait = self.message("...")
-        threading.Thread(target=self.think, args=(said,), daemon=True).start()
+        self.begin("Thinking")
+        threading.Thread(target=self.think, args=(said, self.turn), daemon=True).start()
 
     # Doing things
     def fulfil(self, w, said):
         """Carry out a request that was understood"""
+        if w.slot and w.slot["tool"] == "weather" and self.last and self.last[0] == "weather" and self.last[1].get("town"):
+            w = wishes.Wish(w.title, [("weather", dict(w.slot["args"], town=self.last[1]["town"]))])      # the town they just asked about
+        if w.slot and not self.allowed({tools.TOOLS[w.slot["tool"]].group}, lambda: self.fulfil(w, said)):
+            return
         if w.say:
-            return self.speak(w.say, "giggling")
+            self.slot = w.slot
+            return self.speak(w.say, "confused" if w.say.endswith("?") else "giggling", w.choices)
         if self.app.runner.busy():
-            return self.speak("I'm still working on something. Shall I stop it first?", "focused", [("Stop", "stop"), ("Show me", "/tasks")])
+            return self.wait_turn(said, self.said_row)
         if w.title == "undo":
             return self.app.aside(lambda: self.app.runner.undo(), lambda text: self.speak(text, "relieved"))
         if w.write:
             return self.write(w)
-        self.offer(tasks.Task(w.title, tasks.check(w.steps)), summary=said if w.read else "")
+        t = tasks.Task(w.title, tasks.check(w.steps))
+        t.said, t.more = said, w.choices
+        self.offer(t, summary=said if w.read else "")
 
-    def allowed(self, groups):
-        off = [tools.GROUPS[g][0] for g in groups if not self.app.conf["allow"].get(g)]
+    def allowed(self, groups, then):
+        """Is all of this switched on? If not, offer the switch, and go on with then after a yes."""
+        off = [g for g in groups if not self.app.conf["allow"].get(g)]
         if off:
-            self.speak(f"I'd love to, but I need your permission first. Please switch on: {', '.join(off)}.", "embarrassed", [("Open permissions", "/abilities")])
+            def grant():
+                self.app.change("allow", **{g: True for g in off})
+                then()
+            self.wish = grant
+            what = "; ".join(f"{tools.GROUPS[g][0]} ({tools.GROUPS[g][1][0].lower() + tools.GROUPS[g][1][1:]})" for g in off)
+            self.speak(f"I'd love to, but this is switched off: {what}. Shall I switch it on and go ahead?", "embarrassed", [("Yes, allow it", "yes"), ("Not now", "no"), ("Open permissions", "/abilities")])
         return not off
+
+    def read_more(self):
+        text, self.more = self.more, ""
+        self.complete()
+        if text:
+            self.down(self.message(text))
+            self.choices([])
 
     def offer(self, task, sure=False, summary=""):
         """Start a task, or ask first when it needs a yes. sure means: ask even for harmless steps, because an AI chose them"""
-        if not self.allowed({tools.TOOLS[s["tool"]].group for s in task.steps}):
-            return
         task.summary = summary
+        if not self.allowed({tools.TOOLS[s["tool"]].group for s in task.steps}, lambda: self.offer(task, sure, summary)):
+            return
         if not task.needs_yes(sure):
             return self.app.work(task)
         def look():
@@ -822,54 +946,84 @@ class Chat:
         def ask(question):
             self.wish = task
             self.speak(question, "confused", [("Yes, go ahead", "yes"), ("No", "no")])
-        self.app.companion.set_face("focused")
-        self.app.aside(look, ask)
+        self.app.companion.set_face("thinking")
+        self.app.aside(look, ask, "Checking first")
 
     def write(self, w):
         """Have the AI write a program, then build it in the closed box, and let the AI repair what doesn't build"""
         if not self.app.has_ai():
             return self.speak("I need my AI for writing programs, and I'm not connected to one yet. Run karasu setup in a terminal and we can start!", "embarrassed")
-        if not self.allowed({"code"}):
+        if not self.allowed({"code"}, lambda: self.write(w)):
             return
         what, lang = w.write["what"], w.write["language"]
         name = tools.clean_name(w.write.get("name") or what)[:50].capitalize()
         runner, app = self.app.runner, self.app
         self.speak(f"Ooh, let me write that! It'll be in Projects, in a folder called {name}.", "excited")
+        turn = self.turn + 1                 # the turn that aside() below starts
+        def step(text):
+            GLib.idle_add(lambda: self.turn == turn and self.begin(text) and False)
+        def compose(doing, *more):
+            """Her AI writes, and the code appears as it comes"""
+            step(doing)
+            row, seen = self.app.on_main(lambda: self.message(" ", code=True)), [0.0]
+            def show(text, last=False):
+                if self.turn != turn:
+                    raise tools.Trouble("Stopped, as you asked.")
+                if last or time.monotonic() - seen[0] > .2:
+                    seen[0], code = time.monotonic(), coding.so_far(text)
+                    def put():
+                        if row.get_parent() and code:
+                            row.label.set_text(code)
+                            self.down()
+                        if not last:
+                            self.begin(f"{doing}, line {code.count(chr(10)) + 1}")
+                        return False
+                    GLib.idle_add(put)
+            return karasu.ai_code(what, lang, *more, live=show)
         def go():
-            code, said = karasu.ai_code(what, lang), []
+            code, said = compose("Writing the code"), []
             for attempt in range(3):
                 if app.halt:
                     raise tools.Trouble("Stopped, as you asked.")
+                step("Saving it" if lang == "website" else "Building it")
                 steps = [("save_project", {"name": name, "language": lang, "text": code})] + ([] if lang == "website" else [("build_project", {"name": name})])
                 t = runner.run(tasks.Task(w.title if not attempt else f"{w.title}, repair {attempt}", tasks.check(steps)))
                 if t.state == "done":
                     break
                 if t.state != "failed" or attempt == 2 or t.steps[0]["state"] != "done":
                     raise tools.Trouble(t.result())
-                GLib.idle_add(lambda: self.message("It didn't build yet, so I'm fixing it...", dim=True) and False)
-                code = karasu.ai_code(what, lang, code, t.steps[1]["said"])
+                why = t.steps[1]["said"]
+                GLib.idle_add(lambda why=why: self.message(f"It didn't build yet, so I'm fixing it. {why[:300]}", dim=True) and False)
+                code = compose(f"Fixing it, try {attempt + 2} of 3", code, why)
             said.append(t.result())
             if w.write["run"]:
+                step("Starting it")
                 r = runner.run(tasks.Task(f"Run {name}", [("play_project", {"name": name})]))
                 said.append(r.result())
             return "\n".join(said)
         def end(text):
             self.speak(text + "\nI can make mistakes, so have a look at the code too.", "triumphant", [("Open the code", f"edit project {name}"), ("Run it", f"run project {name}")])
-        self.app.aside(go, end)
+        self.app.aside(go, end, "Writing the code")
 
     def report(self, task):
         """Say how a task ended, honestly"""
-        text = task.result() or "There was nothing to do."
+        text, tool = task.result() or "There was nothing to do.", task.steps[-1]["tool"]
         if task.state == "done":
             page = getattr(task.job, "page", None)
             if getattr(task, "summary", "") and page and self.app.has_ai():
-                return self.app.aside(lambda: karasu.ai_summary(page, task.summary), lambda s: self.speak(s, "focused"))
+                return self.app.aside(lambda: karasu.ai_summary(page, task.summary), lambda s: self.speak(s, "thinking"), "Reading the page")
+            if tool in ("weather", "lookup", "news", "read_page"):
+                karasu.heard(self.history, getattr(task, "said", task.title), text)
+                self.last, self.more = (tool, task.steps[-1]["args"]), getattr(task.job, "more", "")
+                opener, face = self.app.brain.line("lookedup") if tool == "lookup" else ("", "speaking")
+                return self.speak(f"{opener} {text}".strip(), face, ([("Read more", "/more")] if self.more else []) + list(getattr(task, "more", [])))
             more = [("Undo", "undo that")] if task.undo else [("Open it", f"open {Path(task.job.found[0])}")] if len(getattr(task.job, "found", [])) == 1 else []
             changed = task.undo or any(tools.TOOLS[s["tool"]].ask for s in task.steps)
             return self.speak(text, "triumphant" if changed else "giggling", more)
         face = {"stopped": "relieved", "unavailable": "confused"}.get(task.state, "embarrassed")
         left = sum(s["state"] == "skipped" for s in task.steps)
-        self.speak(text + (f"\nI didn't do the {left} step{'s' * (left > 1)} after that." if left else ""), face)
+        topic = task.steps[-1]["args"].get("topic")
+        self.speak(text + (f"\nI didn't do the {left} step{'s' * (left > 1)} after that." if left else ""), face, [("Search in the browser", f"google {topic}")] if topic and task.state == "failed" else [])
 
     def answer(self, said):
         r = karasu.offline_reply(said)
@@ -887,56 +1041,82 @@ class Chat:
         act = r.action if r.action and not r.ask else None
         self.speak(r.text, r.face, r.choices, (lambda: self.app.act(act)) if act else None)
 
-    def think(self, said):
+    def think(self, said, turn):
         whole, face, felt = "", None, []
         try:
             # It sounds like something to do, but the rules didn't know it. Her AI may pick from the same fixed list.
             if len(said) < 200 and wishes.ACTION.match(wishes.polite(said)):
                 steps = karasu.ai_plan(said)
                 if steps:
-                    GLib.idle_add(self.planned, tasks.Task(said[:80], steps))
+                    GLib.idle_add(self.planned, tasks.Task(said[:80], steps), said, turn)
                     return
             for bit in karasu.talk(said, self.history, felt):
+                if turn != self.turn:
+                    return
                 whole += bit
-                GLib.idle_add(self.stream, whole, list(felt))
+                GLib.idle_add(self.stream, whole, list(felt), turn)
+        except karasu.Lookup as e:
+            GLib.idle_add(self.for_real, e, said, turn)
+            return
         except karasu.Unreachable as e:
-            GLib.idle_add(self.unreachable, str(e), said)
+            GLib.idle_add(self.unreachable, str(e), said, turn)
             return
         except karasu.Problem as e:
             whole, face = str(e), "embarrassed"
         except Exception as e:  # a surprise here must not leave her stuck
             print(f"karasu-desktop: {e!r}", file=sys.stderr)
             whole, face = "Oh no, I lost my train of thought. Could you ask me again?", "embarrassed"
-        GLib.idle_add(self.thought, whole, face, felt)
+        GLib.idle_add(self.thought, whole, face, felt, turn)
 
-    def planned(self, task):
+    def planned(self, task, said, turn):
+        if turn == self.turn:
+            self.wait.destroy()
+            self.busy = False
+            task.said = said
+            # Looking something up changes nothing, and it's what they asked for. Anything else is shown first.
+            self.offer(task, sure=any(tools.TOOLS[s["tool"]].group != "web" for s in task.steps))
+            self.rest()
+
+    def for_real(self, e, said, turn):
+        """Her AI asked for a lookup, or was about to invent one. Do the real thing, or be honest."""
+        if turn != self.turn:
+            return
         self.wait.destroy()
         self.busy = False
-        self.offer(task, sure=True)
+        self.app.companion.talk(False)
+        if e.wish:
+            self.fulfil(e.wish, said)
+        else:
+            self.speak(karasu.HONEST.get(e.why, karasu.HONEST["web"]), "embarrassed")
+        self.rest()
 
-    def stream(self, text, felt=()):
-        if self.busy and self.wait.get_parent():
+    def stream(self, text, felt, turn):
+        if turn == self.turn and self.busy and self.wait.get_parent():
             if self.wait.label.get_text() == "...":
                 self.app.companion.talk(True, True)
+                self.begin("Answering")
             self.wait.label.set_text(text)
             self.app.companion.feel(feeling.merge(text, list(felt)), len(text))
             self.down()
 
-    def unreachable(self, why, said):
-        self.wait.destroy()
-        self.busy = False
-        self.message(f"{why} Using what I know.", dim=True)
-        self.answer(said)
+    def unreachable(self, why, said, turn):
+        if turn == self.turn:
+            self.wait.destroy()
+            self.busy = False
+            self.message(f"{why} Using what I know.", dim=True)
+            self.answer(said)
+            self.rest()
 
-    def thought(self, whole, face, felt):
-        self.stream(whole, felt)
+    def thought(self, whole, face, felt, turn):
+        if turn != self.turn:
+            return
+        self.stream(whole, felt, turn)
         self.busy = False
         self.app.companion.talk(False)
         self.app.companion.set_face(face or feeling.merge(whole, felt)[-1][1], 6)
         if karasu.has_command(whole):
             self.message("I can be wrong. Read a command before you run it.", dim=True)
-        if not self.win.get_visible():
-            self.app.play("notification")
+        self.rest()
 
 
 def for_reading(body):
@@ -1437,6 +1617,18 @@ class App(Gtk.Application):
         """A suggestion was clicked, in the bubble or in the conversation."""
         if said == "/tasks":
             return self.board.show()
+        if said == "/chat":
+            self.bubble.close()
+            return self.chat.show()
+        if said == "/more":
+            return self.chat.read_more()
+        if said.startswith("/allow "):
+            g = said.split()[1]
+            if g in tools.GROUPS:
+                self.change("allow", **{g: True})
+                self.chat.message("Yes, switch it on", mine=True)
+                self.chat.speak("It's on! Ask me to look something up, or just say \"weather\".", "excited")
+            return
         if said == "/abilities":
             return start(["karasu-settings", "abilities"])
         label = next((a for cat, a in [(f"/{c}", n) for c, n in self.brain.registry.categories] if cat == said), said)
@@ -1469,13 +1661,18 @@ class App(Gtk.Application):
             raise out[0][1]
         return out[0][0]
 
-    def aside(self, work, then):
+    def aside(self, work, then, doing="Working"):
         """Do slow work in the background, then say the result. Trouble is told as it is."""
         self.halt = False
         self.chat.busy = True
+        self.chat.turn += 1
+        turn = self.chat.turn
+        self.chat.begin(doing)
         def end(result, bad):
-            self.chat.busy = False
-            self.chat.speak(bad, "embarrassed") if bad else then(result)
+            if turn == self.chat.turn:
+                self.chat.busy = False
+                self.chat.speak(bad, "embarrassed") if bad else then(result)
+                self.chat.rest()
             return False
         def go():
             try:
@@ -1490,20 +1687,22 @@ class App(Gtk.Application):
     def work(self, task):
         self.halt = False
         try:
-            self.runner.start(task, lambda t: GLib.idle_add(lambda: self.chat.report(t) or self.board.fill()))
+            self.runner.start(task, lambda t: GLib.idle_add(lambda: self.chat.report(t) or self.board.fill() or self.chat.rest()))
         except tools.Trouble as e:
             return self.chat.speak(str(e), "embarrassed")
-        self.companion.set_face("focused")
+        self.chat.begin("Working")
+        self.companion.set_face("thinking")
 
     def stop(self):
         """Emergency stop"""
         self.halt, self.chat.wish = True, None
-        hit = self.runner.stop()
-        if not hit and not self.chat.busy:
-            return False
-        if not hit:
-            self.chat.message("Stopping...", dim=True)
-        return True
+        for _said, _row, note in self.chat.queue:
+            note.set_text("not sent")
+        self.chat.queue = []
+        hit, busy = self.runner.stop(), self.chat.busy
+        if busy:
+            self.chat.give_up()
+        return hit or busy
 
     def remind(self):
         for r in tasks.due():

@@ -5,10 +5,11 @@
   -Build     used by the window itself: builds a new version in its own PowerShell window
 
   -Public    with -Build: the version for everyone, without anything private, plus its source code
+  -Sign      used by the window itself: signs a finished public version with your own key
 
   It only ever touches the virtual machines named in $testVM and $buildVM.
 #>
-param([switch]$Install, [switch]$Build, [switch]$Public, [string]$Package)
+param([switch]$Install, [switch]$Build, [switch]$Public, [string]$Package, [switch]$Sign, [string]$Folder)
 
 $testVM = 'KarasuOS-Test'
 $buildVM = 'KarasuOS-Stage1'
@@ -38,8 +39,11 @@ if ($Install) {
     foreach ($f in 'KarasuOS-Lab.ps1', 'karasuos.ico', 'orb.png', 'lab.json') { if (Test-Path (Join-Path $PSScriptRoot $f)) { Copy-Item (Join-Path $PSScriptRoot $f) $dir -Force } }
     $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'KarasuOS Lab.lnk'
     $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-    $s.TargetPath = $ps
-    $s.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}"' -f (Join-Path $dir 'KarasuOS-Lab.ps1')
+    # Through conhost, because Windows Terminal doesn't hide a window that asks to be hidden
+    $line = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}"' -f (Join-Path $dir 'KarasuOS-Lab.ps1')
+    $s.TargetPath = Join-Path $env:SystemRoot 'System32\conhost.exe'
+    $s.Arguments = '"{0}" {1}' -f $ps, $line
+    $s.WindowStyle = 7
     $s.IconLocation = Join-Path $dir 'karasuos.ico'
     $s.WorkingDirectory = $dir
     $s.Description = 'Start, update and shut down KarasuOS test machines'
@@ -53,8 +57,43 @@ if ($Install) {
     Remove-Item (Join-Path ([Environment]::GetFolderPath('Desktop')) 'RavenOS Lab.lnk') -Force -ErrorAction SilentlyContinue
     Remove-Item (Join-Path $env:ProgramFiles 'RavenOS Lab') -Recurse -Force -ErrorAction SilentlyContinue
     foreach ($n in $testVM, $buildVM) { Get-VM $n -ErrorAction SilentlyContinue | Set-VM -AutomaticStartAction Nothing }
-    Start-Process $ps -ArgumentList $s.Arguments -WindowStyle Hidden
+    Start-Process $ps -ArgumentList $line -WindowStyle Hidden
     exit
+}
+
+if ($Sign) {
+    $Host.UI.RawUI.WindowTitle = 'KarasuOS signing'
+    function Stop-Here($t) { Write-Host "`n$t" -ForegroundColor Yellow; Read-Host 'Press Enter to close'; exit 1 }
+    if (-not (Get-Command ssh-keygen -ErrorAction SilentlyContinue)) { Stop-Here 'ssh-keygen is missing. Add "OpenSSH Client" under Settings, System, Optional features.' }
+    # The private key stays in this folder on this PC. Nothing here sends it anywhere.
+    $keys = Join-Path $env:USERPROFILE '.karasu\signing'
+    $key = Join-Path $keys 'karasuos-release'
+    if (-not (Test-Path $key)) {
+        [void](New-Item -ItemType Directory -Force $keys)
+        Write-Host 'This makes your signing key. It happens once.' -ForegroundColor Cyan
+        Write-Host 'Choose a passphrase you will remember. Nothing shows while you type. Never share it, or the file karasuos-release.'
+        Write-Host 'Keep a copy of that file on a USB stick. If it is lost, upgrades can not be signed with it any more.'
+        ssh-keygen -t ed25519 -f $key -C 'KarasuOS release'
+        if (-not (Test-Path $key)) { Stop-Here 'No key was made.' }
+    }
+    # The public half, in the form that checks signatures. This one is meant to be shared.
+    $public_ = ((Get-Content "$key.pub" -TotalCount 1) -split ' ')[0..1] -join ' '
+    $signers = 'karasuos namespaces="karasuos" ' + $public_
+    $todo = @(Get-ChildItem -LiteralPath $Folder -File | Where-Object { $_.Name -match '^KarasuOS-[0-9.]+-[A-Za-z]+-(x86_64\.iso\.sha256|upgrade\.run)$' -and $_.Name -notmatch 'Private' })
+    if (-not $todo.Count) { Stop-Here "There is nothing to sign in $Folder" }
+    foreach ($p in $Folder, (Join-Path $env:USERPROFILE '.karasu\app')) { if (Test-Path $p) { [IO.File]::WriteAllText((Join-Path $p 'release-signers'), $signers + "`n") } }
+    foreach ($t in $todo) {
+        Write-Host "`nSigning $($t.Name)" -ForegroundColor Cyan
+        Remove-Item -LiteralPath "$($t.FullName).sig" -ErrorAction SilentlyContinue
+        ssh-keygen -Y sign -n karasuos -f $key $t.FullName
+        if (-not (Test-Path -LiteralPath "$($t.FullName).sig")) { Stop-Here 'It was not signed. Was the passphrase right?' }
+        $check = 'ssh-keygen -Y verify -f "{0}" -I karasuos -n karasuos -s "{1}.sig" < "{1}"' -f (Join-Path $Folder 'release-signers'), $t.FullName
+        cmd /d /c "`"$check`""
+        if ($LASTEXITCODE) { Stop-Here 'The signature does not check out. Do not publish this.' }
+    }
+    Write-Host "`nDone. Upload the .sig files and release-signers next to the files in $Folder" -ForegroundColor Green
+    Read-Host 'Press Enter to close'
+    exit 0
 }
 
 function Find-Address {
@@ -93,7 +132,7 @@ if ($Build) {
         $steps = 'sudo ./build.sh 2>&1 | tee build.log'
         Step 'Building. This takes around 10 to 20 minutes'
     }
-    ssh -t -o ServerAliveInterval=30 "${user}@${ip}" ('set -o pipefail; tar tzf karasuos-new.tar.gz >/dev/null || exit 1; rm -rf karasuos-previous karasuos/public; rm -f karasuos/*.iso karasuos/*.iso.sha256; if [ -d karasuos ]; then mv karasuos karasuos-previous; fi; room() { df --output=avail -BG /var/tmp | tail -n1 | tr -dc 0-9; }; if [ $(room) -lt 13 ]; then echo Making room: removing downloaded source files, a public build fetches them again; rm -rf karasuos-sources; fi; echo Free on the build machine: $(room) GB; tar xf karasuos-new.tar.gz && cd karasuos && ' + $steps)
+    ssh -t -o ServerAliveInterval=30 "${user}@${ip}" ('set -o pipefail; tar tzf karasuos-new.tar.gz >/dev/null || exit 1; rm -rf karasuos-previous karasuos/public; rm -f karasuos/*.iso karasuos/*.iso.sha256; if [ -d karasuos ]; then mv karasuos karasuos-previous; fi; room() { df --output=avail -BG /var/tmp | tail -n1 | tr -dc 0-9; }; if [ $(room) -lt 13 ]; then echo Making room: removing downloaded source files, a public build fetches them again; rm -rf karasuos-sources; fi; echo Free on the build machine: $(room) GB; tar xf karasuos-new.tar.gz && cd karasuos && ' + $steps + ' && rm -rf ../karasuos-previous ../karasuos-new.tar.gz')
     if ($LASTEXITCODE) { Stop-Here 'The build stopped. The lines above say why. The version before it is still on the build machine, in karasuos-previous.' }
     Step 'Bringing the finished image back'
     $began = Get-Date
@@ -102,7 +141,7 @@ if ($Build) {
         Get-ChildItem -LiteralPath $folder -File | Remove-Item -Force
         scp "${user}@${ip}:karasuos/public/*" $folder
     }
-    else { scp -r "${user}@${ip}:karasuos/KarasuOS-*.iso*" "${user}@${ip}:karasuos/report" $folder }
+    else { scp -r "${user}@${ip}:karasuos/KarasuOS-*" "${user}@${ip}:karasuos/report" $folder }
     if ($LASTEXITCODE) { Stop-Here 'The image was built, but the copy back did not work.' }
     $sum = Get-ChildItem $folder -Filter 'KarasuOS-*.iso.sha256' | Where-Object LastWriteTime -ge $began.AddSeconds(-5) | Sort-Object LastWriteTime | Select-Object -Last 1
     if ($sum) {
@@ -131,9 +170,25 @@ if (-not $admin) {
     [void][Windows.Forms.MessageBox]::Show('KarasuOS Lab needs administrator rights to control Hyper-V. Open it from its desktop icon.', 'KarasuOS Lab')
     exit
 }
+Add-Type -Namespace KarasuLab -Name Win -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int how);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern System.IntPtr FindWindow(string kind, string title);
+[DllImport("kernel32.dll")] public static extern System.IntPtr GetConsoleWindow();
+'@
+$black = [KarasuLab.Win]::GetConsoleWindow()
+if ($black -ne [IntPtr]::Zero) { [void][KarasuLab.Win]::ShowWindow($black, 0) }
 $first = $false
 $mutex = New-Object Threading.Mutex($true, 'KarasuOSLabWindow', [ref]$first)
-if (-not $first) { [void][Windows.Forms.MessageBox]::Show('KarasuOS Lab is already open. Look in the taskbar.', 'KarasuOS Lab'); exit }
+if (-not $first) {
+    # Already open: bring that window to the front, even if it was hidden or minimized
+    $h = [KarasuLab.Win]::FindWindow([NullString]::Value, 'KarasuOS Lab')
+    if ($h -ne [IntPtr]::Zero) { [void][KarasuLab.Win]::ShowWindow($h, 9); [void][KarasuLab.Win]::SetForegroundWindow($h); exit }
+    # Something holds the name but has no window, so it is stuck
+    if ([Windows.Forms.MessageBox]::Show('An older KarasuOS Lab is stuck without a window. Close it and open a new one?', 'KarasuOS Lab', 'YesNo', 'Question') -ne 'Yes') { exit }
+    Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*KarasuOS-Lab.ps1*' -and $_.CommandLine -notlike '* -Build *' -and $_.CommandLine -notlike '* -Sign *' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    try { [void]$mutex.WaitOne(4000) } catch { }
+}
 
 $night = [Drawing.Color]::FromArgb(14, 24, 62); $soft = [Drawing.Color]::FromArgb(178, 196, 236); $white = [Drawing.Color]::White
 $blue = [Drawing.Color]::FromArgb(38, 62, 130); $bright = [Drawing.Color]::FromArgb(52, 104, 206); $violet = [Drawing.Color]::FromArgb(95, 88, 189)
@@ -175,9 +230,10 @@ $run = Add-Button 'Start KarasuOS' 172 136 180 $violet
 $see = Add-Button 'Show its screen' 362 136 180 $blue
 $up = Add-Button 'Build new version' 172 182 180 $blue
 $end = Add-Button 'Shut everything down' 362 182 180 $bright
-$pub = Add-Button 'Build the public version' 172 228 370 $blue
+$pub = Add-Button 'Build public version' 172 228 180 $blue
+$sig = Add-Button 'Sign public version' 362 228 180 $blue
 $ai = New-Object Windows.Forms.CheckBox
-$ai.Text = "Also stop Karasu's AI when shutting down"
+$ai.Text = "Stop Karasu's AI while building, to free memory"
 $ai.Checked = $true
 $ai.ForeColor = $soft
 $ai.SetBounds(172, 274, 370, 24)
@@ -187,7 +243,7 @@ $state2 = Add-Label '' 18 332 262 22 9 $soft
 $mem = Add-Label '' 290 310 260 22 9 $soft
 $other = Add-Label '' 290 332 260 36 8.5 $soft
 
-$script:building = $null; $script:ending = $null; $script:message = $null; $script:images = @()
+$script:building = $null; $script:ending = $null; $script:leave = $null; $script:message = $null; $script:images = @()
 
 function Say($head, $text) { $script:message = @($head, $text); $title.Text = $head; $note.Text = $text; [Windows.Forms.Application]::DoEvents() }
 function Ask($text, $buttons = 'YesNo') { [Windows.Forms.MessageBox]::Show($text, 'KarasuOS Lab', $buttons, 'Question') }
@@ -217,6 +273,27 @@ function Stop-AI {
     }
 }
 
+function Close-KarasuAI {
+    # Her AI, its window, and the hidden window that runs the engine
+    Stop-AI
+    Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*Karasu-AI.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+}
+
+function Clear-OldBuilds {
+    # Packages that a newer one replaced go to the Recycle Bin. Images, and the newest package of each kind, stay.
+    $n = 0
+    try {
+        Add-Type -AssemblyName Microsoft.VisualBasic
+        foreach ($kind in 'private', 'public') {
+            $all = @($places | Where-Object { Test-Path $_ } | ForEach-Object { Get-ChildItem $_ -File -Filter 'karasuos-*.tar.gz' } | Where-Object { $_.Name -match '^karasuos-[0-9.]+(-private|-public)?( \(\d+\))?\.tar\.gz$' -and ($_.Name -match '-public') -eq ($kind -eq 'public') } |
+                Sort-Object { [version](($_.Name -replace '^karasuos-([0-9.]+[0-9]).*$', '$1')) }, LastWriteTime)
+            foreach ($old in $all | Select-Object -SkipLast 1) { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($old.FullName, 'OnlyErrorDialogs', 'SendToRecycleBin'); $n++ }
+        }
+    }
+    catch { }
+    $n
+}
+
 function Stop-All($then) {
     # A normal shutdown first. The test machine keeps nothing, so it may be switched off if it is slow.
     $on = Get-On
@@ -226,7 +303,7 @@ function Stop-All($then) {
         elseif ($v.Name -eq $testVM) { Stop-VM -Name $v.Name -TurnOff -Force -ErrorAction SilentlyContinue }
     }
     Close-Screens
-    if ($then -ne 'start' -and $ai.Checked) { Stop-AI }
+    if ($then -in 'all', 'close') { Close-KarasuAI }
     Say 'Shutting down...' 'Letting the machines close properly. This usually takes a few seconds.'
 }
 
@@ -238,9 +315,12 @@ function Step-Ending {
         Get-Job | Where-Object State -ne 'Running' | Remove-Job -Force -ErrorAction SilentlyContinue
         if ($e.Then -eq 'close') { $form.Close(); return }
         if ($e.Then -eq 'start') { Start-Test; return }
+        $gone = Clear-OldBuilds
         $free = Get-Free
-        if ($e.Had) { Say 'All off' ('Nothing of KarasuOS is running. {0:N1} GB is free now, up from {1:N1}.' -f $free, $e.Before) }
-        else { Say 'All off' ('Nothing of KarasuOS was running. {0:N1} GB is free.' -f $free) }
+        $script:leave = (Get-Date).AddSeconds(5)
+        $extra = if ($gone) { " $gone old package$(if ($gone -gt 1) { 's' }) went to the Recycle Bin." } else { '' }
+        if ($e.Had) { Say 'All off' ('{0:N1} GB is free now, up from {1:N1}.{2} Closing...' -f $free, $e.Before, $extra) }
+        else { Say 'All off' ('{0:N1} GB is free.{1} Closing...' -f $free, $extra) }
         return
     }
     if ($took -gt 25 -and $testVM -in $on.Name) { Stop-VM -Name $testVM -TurnOff -Force -ErrorAction SilentlyContinue }
@@ -271,7 +351,8 @@ function Start-Test {
 }
 
 function Update-State {
-    if ($script:ending) { Step-Ending }
+    if ($script:leave) { if ((Get-Date) -gt $script:leave) { $form.Close() }; return }
+    if ($script:ending) { Step-Ending; if ($form.IsDisposed -or $script:leave) { return } }
     $vms = Get-Mine
     $say = { param($n, $label) $v = $vms | Where-Object Name -eq $n; if (-not $v) { "${label}: not on this PC" } elseif ("$($v.State)" -in 'Off', 'Saved') { "${label}: off" } else { '{0}: {1}, {2:N0} GB' -f $label, "$($v.State)".ToLower(), ($v.MemoryAssigned / 1GB) } }
     $state1.Text = & $say $testVM 'KarasuOS'
@@ -285,7 +366,7 @@ function Update-State {
     }
     $testOn = $testVM -in (Get-On).Name
     $busy = [bool]$script:ending -or (Test-Building)
-    $run.Enabled = -not $busy -and -not $testOn; $up.Enabled = -not $busy; $pub.Enabled = -not $busy; $see.Enabled = $testOn; $end.Enabled = -not $script:ending; $pick.Enabled = -not $busy -and -not $testOn
+    $run.Enabled = -not $busy -and -not $testOn; $up.Enabled = -not $busy; $pub.Enabled = -not $busy; $sig.Enabled = -not $busy; $see.Enabled = $testOn; $end.Enabled = -not $script:ending; $pick.Enabled = -not $busy -and -not $testOn
     if ($script:ending) { return }
     if (Test-Building) { $title.Text = 'Building...'; $note.Text = 'Follow it in the other window. It asks for your password there.' }
     elseif ($testOn) { $title.Text = 'KarasuOS is running'; $note.Text = 'Shut it down here when you are done, so it gives its memory back.' }
@@ -298,7 +379,8 @@ $see.Add_Click({ Close-Screens; Open-Screen })
 $end.Add_Click({
     if ((Test-Building) -and (Ask 'A new version is being built. Stop it and shut everything down?') -ne 'Yes') { return }
     if (Test-Building) { Stop-Process -Id $script:building.Id -Force -ErrorAction SilentlyContinue; $script:building = $null }
-    Stop-All 'stay'
+    foreach ($b in $run, $see, $up, $pub, $sig, $end) { $b.Enabled = $false }
+    Stop-All 'all'
 })
 $startBuild = {
     param([bool]$forAll)
@@ -319,6 +401,12 @@ $startBuild = {
 }
 $up.Add_Click({ & $startBuild $false })
 $pub.Add_Click({ & $startBuild $true })
+$sig.Add_Click({
+    $f = Get-ChildItem $downloads -Directory -Filter 'KarasuOS-*-public' -ErrorAction SilentlyContinue | Where-Object { Get-ChildItem -LiteralPath $_.FullName -Filter 'KarasuOS-*.sha256' } | Sort-Object LastWriteTime | Select-Object -Last 1
+    if (-not $f) { return Say 'Nothing to sign yet' 'Build the public version first. Its folder appears in Downloads.' }
+    if ((Ask "Sign the public version in $($f.Name) with your own key?`n`nThe first time, it makes the key and asks you for a passphrase.") -ne 'Yes') { return }
+    Start-Process $ps -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "{0}" -Sign -Folder "{1}"' -f $PSCommandPath, $f.FullName)
+})
 $form.Add_FormClosing({
     param($sender, $e)
     if ($script:ending) { $e.Cancel = $true; $script:ending.Then = 'close'; return }
@@ -335,6 +423,6 @@ $form.Add_FormClosing({
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 2000
 $timer.Add_Tick({ $timer.Stop(); try { Update-State } finally { if (-not $form.IsDisposed) { $timer.Start() } } })
-$form.Add_Shown({ $form.Activate(); Update-Images; Update-State; $timer.Start() })
+$form.Add_Shown({ [void][KarasuLab.Win]::ShowWindow($form.Handle, 9); [void][KarasuLab.Win]::SetForegroundWindow($form.Handle); $form.Activate(); Update-Images; Update-State; $timer.Start() })
 [void]$form.ShowDialog()
-$timer.Dispose(); $mutex.ReleaseMutex()
+$timer.Dispose(); try { $mutex.ReleaseMutex() } catch { }

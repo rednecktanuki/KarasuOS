@@ -48,6 +48,49 @@ class T(unittest.TestCase):
         for q in ("hi", "how are you", "i want to die", "tell me about trains", "what should i have for dinner", "get some rest", "i love you", "my wifi is broken", "make me laugh", "i miss my dog", "open up to me", "write a poem about trains", "good night"):
             self.assertIsNone(wishes.plan(q), q)
 
+    def test_weather_however_it_is_said(self):
+        s = conf.load(); s["web"]["town"] = "Oslo"; conf.save(s)
+        for q, want in {"whats the weather like tommorow in our town?": ("", "tomorrow"), "weather tommorow": ("", "tomorrow"), "weather tomorow": ("", "tomorrow"), "whats the weather in Bergen, NO on friday": ("Bergen, NO", "friday"), "is it going to rain tomorrow": ("", "tomorrow"),
+                        "will it snow in denver this weekend?": ("denver", "weekend"), "weather bergen": ("bergen", "today"), "how hot is it outside": ("", "today"), "do i need an umbrella": ("", "today"), "can you check the weather for me": ("", "today"), "wether tomorrow?": ("", "tomorrow")}.items():
+            w = wishes.plan(q); self.assertTrue(w and w.steps, q); self.assertEqual((w.steps[0][0], w.steps[0][1]["town"], w.steps[0][1]["day"]), ("weather", *want), q)
+        for q in ("i hate this weather", "nice weather today", "what causes weather", "i dont know whether to go", "i'm cold", "is my laptop hot", "do you like the rain", "what is the temperature of my cpu"): self.assertIsNone(wishes.plan(q), q)
+
+    def test_searches_however_they_are_said(self):
+        for q, want in {"do a search on crab facts": "crab", "can you do a quick search about the moon landing": "moon landing", "search crab facts online": "crab", "search the web for black holes": "black holes", "look the moon up": "moon", "find me some information about octopuses": "octopuses", "look into black holes": "black holes"}.items():
+            w = wishes.plan(q); self.assertTrue(w and w.steps, q); self.assertEqual(w.steps[0], ("lookup", {"topic": want}), q)
+        for q in ("i did some research on crabs yesterday", "research paper due friday", "look into my eyes", "find my keys"): self.assertIsNone(wishes.plan(q), q)
+        self.assertEqual(wishes.plan("google crab facts").steps[0][0], "browser_search")
+
+    def test_truth_about_going_online(self):
+        for q in ("can you go online", "can you search the web?", "do you have internet access?"):
+            allow(web=False); self.assertIn("switched off", wishes.plan(q).say); self.assertIn("/allow web", str(wishes.plan(q).choices))
+            allow(web=True); self.assertIn("Yes, I can", wishes.plan(q).say)
+
+    def test_follow_ups(self):
+        slot = wishes.plan("weather tomorrow").slot; self.assertEqual(slot["want"], "town")
+        self.assertEqual(wishes.follow("its bergen", slot).steps, [("weather", {"town": "bergen", "day": "tomorrow"})])
+        self.assertIsNone(wishes.follow("never mind", slot)); self.assertIsNone(wishes.follow("what should i wear", slot))
+        last = ("weather", {"town": "Oslo", "day": "today"})
+        self.assertEqual(wishes.follow("and tomorrow?", None, last).steps[0][1], {"town": "Oslo", "day": "tomorrow"}); self.assertEqual(wishes.follow("what about in bergen", None, last).steps[0][1]["town"], "bergen")
+        self.assertIsNone(wishes.follow("thanks!", None, last)); self.assertIsNone(wishes.follow("and im hungry", None, last))
+        r = wishes.plan("remind me to call grandma"); self.assertEqual(wishes.follow("at 8pm", r.slot).steps[0][1]["text"], "call grandma")
+
+    def test_inventions_are_noticed(self):
+        bad = {("weather tomorrow?", "It's going to be clear with a high of 65!"): "weather", ("should i wear a coat in this weather", "It will be around 65 degrees tomorrow."): "weather", ("who won", "I just looked it up, and they won."): "web", ("any news?", "According to the news, all is well."): "web",
+               ("crab facts", "The search results show crabs have ten legs."): "web", ("make the folder thing", "Done! I've created the folder."): "done"}
+        for (q, a), why in bad.items(): self.assertEqual(wishes.invented(a, q), why, a)
+        for q, a in (("it's 90 degrees out, ugh", "90 degrees?! Drink some water, okay?"), ("i love the rain", "Rain on the window is the best sound."), ("hi", "I looked forward to this all day!"), ("is my laptop hot", "It's at 60 degrees, that's fine."), ("i made a cake", "You created that yourself? Wow!")): self.assertEqual(wishes.invented(a, q), "", a)
+        real = [{"role": "user", "content": "weather"}, {"role": "assistant", "content": "Oslo: Tomorrow: rain, 44 to 52\u00b0F. Source: open-meteo.com"}]
+        self.assertEqual(wishes.invented("Yes! It'll be rainy and 44 degrees, so take one.", "should i bring an umbrella in that weather", real), "")
+        self.assertEqual(wishes.called("[look up: crabs]").steps, [("lookup", {"topic": "crabs"})]); self.assertEqual(wishes.called("[happy] [weather: bergen, tomorrow]").steps[0][1]["town"], "bergen"); self.assertIsNone(wishes.called("[happy] Hi!"))
+
+    def test_short_lookups(self):
+        text = "Crabs (Greek: βραχύς) are animals. " + "They live in the sea and on land, in many places. " * 20
+        keep, web.data = web.data, lambda *_a, **_k: {"query": {"pages": {"1": {"title": "Crab", "extract": text, "fullurl": "https://en.wikipedia.org/wiki/Crab"}}}}
+        try: out = web.lookup(self.job, "crabs")
+        finally: web.data = keep
+        self.assertLess(len(out), 420); self.assertNotIn("Greek", out); self.assertIn("Source: https://", out); self.assertIn("Greek", self.job.more)
+
     def test_times(self):
         now = datetime.datetime(2026, 12, 31, 15, 0)
         for t, want in {"in 20 minutes": (31, 15, 20), "in half an hour": (31, 15, 30), "tomorrow at 8 AM": (1, 8, 0), "at 7": (31, 19, 0), "at 7:30 pm": (31, 19, 30), "at 14:00": (1, 14, 0), "on friday at 5pm": (1, 17, 0), "tonight": (31, 20, 0), "at noon": (1, 12, 0), "tomorrow evening": (1, 19, 0)}.items():
@@ -165,12 +208,13 @@ class T(unittest.TestCase):
     def test_weather_and_news(self):
         keep = web.get
         geo = {"results": [{"name": "Oslo", "country_code": "NO", "latitude": 59.91, "longitude": 10.75}]}
-        sky = {"current": {"temperature_2m": -3.4, "weather_code": 73}, "daily": {"weather_code": [73, 3], "temperature_2m_min": [-6, -2], "temperature_2m_max": [-1, 3], "precipitation_probability_max": [80, 10]}}
+        sky = {"current": {"temperature_2m": -3.4, "weather_code": 73}, "daily": {"time": ["2026-12-31", "2027-01-01"], "weather_code": [73, 3], "temperature_2m_min": [-6, -2], "temperature_2m_max": [-1, 3], "precipitation_probability_max": [80, 10]}}
         rss = "<rss><channel><item><title>Good &amp; new</title><link>https://n.example/a?x=1</link></item></channel></rss>"
         web.get = lambda _j, u, *a: (json.dumps(geo if "geocoding" in u else sky) if "open-meteo" in u else rss, u)
         try:
-            self.assertIn("-3°C right now with snow", web.weather(self.job, "Oslo")); self.assertIn("Tomorrow looks like cloudy, -2 to 3", web.weather(self.job, "Oslo", "tomorrow")); self.assertIn("Good & new\n  https://n.example/a\n", web.news(self.job))
-            with self.assertRaises(tools.Trouble): web.weather(self.job, "")
+            self.assertIn("Right now it's -3°C, snow", web.weather(self.job, "Oslo")); self.assertIn("Tomorrow: cloudy, -2 to 3°C, 10% chance", web.weather(self.job, "Oslo", "tomorrow")); self.assertIn("Good & new\n  https://n.example/a\n", web.news(self.job))
+            for bad in (("",), ("Oslo", "next month"), ("Oslo", "2030-01-01"), ("Oslo, Texas",)):
+                with self.assertRaises(tools.Trouble, msg=bad): web.weather(self.job, *bad)
         finally: web.get = keep
 
     # the rules themselves

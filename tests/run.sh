@@ -9,4 +9,5 @@ else python3 -W ignore -m unittest tests/test_tools.py; fi
 tests/test_postsetup.sh
 tests/test_build.sh
 tests/test_release.sh
+tests/test_upgrade.sh
 tests/test_firewall.sh

@@ -2,14 +2,14 @@
   "about": "Every release, newest first. The Download and Home pages offer the newest one with published set to true. Set that only after release/publish-check.sh passes.",
   "releases": [
     {
-      "version": "0.6.0",
+      "version": "0.6.1",
       "name": "Karasu can do things",
       "channel": "Alpha",
       "date": null,
       "architecture": "x86_64 (64-bit Intel and AMD)",
       "published": false,
       "status": "In testing. The image has not been published yet.",
-      "file": "KarasuOS-0.6.0-Alpha-x86_64.iso",
+      "file": "KarasuOS-0.6.1-Alpha-x86_64.iso",
       "size_bytes": null,
       "sha256": null,
       "download_url": null,
@@ -18,22 +18,26 @@
       "boot_modes": "UEFI and older BIOS computers",
       "secure_boot": "Not supported. Turn Secure Boot off to start KarasuOS.",
       "notes": [
+        "Upgrade an installed KarasuOS without reinstalling, and go back if you don't like it",
+        "The installer can encrypt the whole disk",
         "Karasu can do things: folders, files, programs, reminders, sound, updates and more, in plain words and without an AI",
         "A new, warmer Karasu with 18 expressions that follow what she says",
         "Every ability has its own switch, risky ones always ask first, and Super+Escape stops her",
         "With an AI, she writes small programs and runs them in a closed box",
         "The installer asks for your own account, and removes the live one",
-        "No browser inside. Web Browser in the menu gets Firefox for you"
+        "No browser inside. Web Browser in the menu gets Firefox for you",
+        "She looks up the weather, news and topics when you allow it, always with a source, and never passes a guess off as a fact"
       ],
       "known_issues": [
         "Installed on one kind of laptop so far, an HP Stream 11, with version 0.4.0",
         "Karasu's abilities are new. Keep copies of files you care about",
         "She can't listen, speak or read the screen yet",
-        "No disk encryption in the installer yet",
-        "Not signed yet, so check the SHA-256 checksum",
         "Firmware for AMD and Nvidia graphics and Broadcom Wi-Fi is not included",
-        "Older BIOS computers get a simpler start menu"
-      ]
+        "Older BIOS computers get a simpler start menu",
+        "Disk encryption is new. Keep a backup"
+      ],
+      "upgrade_url": null,
+      "upgrade_sha256": null
     },
     {
       "version": "0.5.0",
