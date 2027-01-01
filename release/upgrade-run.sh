@@ -25,10 +25,10 @@ if real && grep -q 'root=live:' /proc/cmdline; then die "this is the live system
 now=$(<"${R}etc/karasuos/version")
 mkdir -p "${R}run"; exec 9>"${R}run/karasuos-upgrade.lock" && flock -n 9 || die "an upgrade is already running"
 
-restore() {
+restore() {     # $1: the folder with what was saved
 	local f bad=0
-	while IFS= read -r f; do drop "$f" || bad=1; done < "$KEEP/added"
-	tar -C "$R" -xpf "$KEEP/files.tar" || bad=1
+	while IFS= read -r f; do drop "$f" || bad=1; done < "$1/added"
+	tar -C "$R" -xpf "$1/files.tar" || bad=1
 	return $bad
 }
 after() {     # things that are made from the files
@@ -49,7 +49,7 @@ if [ "${1:-}" = --undo ]; then
 	[ "$to" != "$now" ] || die "KarasuOS $to is already in place"
 	echo "This puts KarasuOS $to back. Your own files and programs stay as they are now."
 	ask "Go back to $to?" || { echo "Nothing was changed."; exit 0; }
-	restore || die "some files could not be put back. They are in $KEEP/files.tar"
+	restore "$KEEP" || die "some files could not be put back. They are in $KEEP/files.tar"
 	after; say "KarasuOS $to is back. Please restart the computer."; exit 0
 fi
 
@@ -114,10 +114,18 @@ tar -C "$R" -cpf "$new/files.tar" -T "$t/save" && tar -tf "$new/files.tar" >/dev
 cp "$t/added" "$new/added"; echo "$now" > "$new/version"; sed '/^#--DATA--$/,$d' "$0" > "$new/undo.sh"
 grep -hE '^(usr/share/plymouth/|etc/plymouth/|etc/dracut|usr/share/grub/|etc/modprobe)' "$t/put" "$t/added" "$t/gone" > "$new/boot"
 [ "$grubfix" = 0 ] || echo etc/default/grub >> "$new/boot"
+if [ "$now" = "$VERSION" ] && [ -s "$KEEP/version" ] && [ "$(<"$KEEP/version")" != "$now" ]; then
+	# A repaired copy of the same version. Going back must still lead to the version before, so only add what wasn't saved yet.
+	tar -tf "$KEEP/files.tar" > "$t/had" && grep -vxF -f "$t/had" "$t/save" | grep -vxF -f "$KEEP/added" > "$t/more"
+	cp "$KEEP/files.tar" "$t/merged.tar" && { [ ! -s "$t/more" ] || tar -C "$R" -rpf "$t/merged.tar" -T "$t/more"; } || die "the old files could not be saved. Nothing was changed."
+	grep -vxF -f "$t/had" "$t/added" > "$t/fresh"; cat "$KEEP/added" "$t/fresh" | sort -u > "$t/merged.added"
+	cp "$t/merged.tar" "$KEEP/files.tar" && cp "$t/merged.added" "$KEEP/added" && cat "$new/boot" >> "$KEEP/boot" && cp "$new/undo.sh" "$KEEP/" && [ "$(sum "$t/merged.tar")" = "$(sum "$KEEP/files.tar")" ] || die "the old files could not be saved. Nothing was changed."
+else
 mkdir -p "$KEEP" && chmod 700 "$KEEP" && cp "$new"/* "$KEEP/" && [ "$(sum "$new/files.tar")" = "$(sum "$KEEP/files.tar")" ] || die "the old files could not be saved. Nothing was changed."
+fi
 sync
 
-back() { trap - INT TERM HUP; echo "Something went wrong, so the old files go back." >&2; restore; die "$1. KarasuOS $now is still in place."; }
+back() { trap - INT TERM HUP; echo "Something went wrong, so the old files go back." >&2; restore "$new"; die "$1. KarasuOS $now is still in place."; }
 trap 'back "it was interrupted"' INT TERM HUP
 say "Installing KarasuOS $VERSION"
 put() {       # $1 from, $2 to: in one step, so a power cut never leaves half a file

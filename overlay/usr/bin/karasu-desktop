@@ -807,7 +807,7 @@ class Chat:
             if hidden:
                 rows = [x.label.get_text() for x in self.list.get_children() if x.label.get_style_context().has_class("k-her")]
                 text = self.live[1] if self.live else rows[-1] if rows else "All done!"
-                self.app.bubble.say(text[:180] + ("..." if len(text) > 180 else ""), self.app.companion.face or "speaking", [("Show me", "/chat")], essential=True)
+                self.app.bubble.say(text[:180] + ("..." if len(text) > 180 else ""), self.app.companion.face or "speaking", [("Show me", "/window")], essential=True)
         if self.queue and not self.live and not self.wish and not self.pending:
             said, row, note = self.queue.pop(0)
             note.destroy()
@@ -1617,7 +1617,7 @@ class App(Gtk.Application):
         """A suggestion was clicked, in the bubble or in the conversation."""
         if said == "/tasks":
             return self.board.show()
-        if said == "/chat":
+        if said == "/window":
             self.bubble.close()
             return self.chat.show()
         if said == "/more":

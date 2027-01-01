@@ -27,6 +27,11 @@ class T(unittest.TestCase):
     def test_real_words_are_not_typos(self):
         self.assertFalse(brain.typo("spice", "space")); self.assertTrue(brain.typo("batery", "battery")); self.assertTrue(brain.typo("sapce", "space"))
 
+    def test_every_menu_button_answers(self):
+        b = brain.Brain(); desktop = (conf.SHARE.parents[1] / "bin/karasu-desktop").read_text(encoding="utf-8")
+        for label, say in b.menu():
+            self.assertNotIn(f'said == "{say}"', desktop, f"{label} is taken by something else"); self.assertTrue(b.menu(say[1:]), label)
+
     def test_shows_and_answers(self):
         b = brain.Brain(); self.assertIn("Holo", b.show("Spice and Wolf").text); self.assertIsNone(b.show("find spice and wolf")); self.assertIsNone(b.show("hello"))
         self.assertIsNone(b.heard_answer("probably bleach")); b.asked = time.time(); self.assertTrue(b.heard_answer("probably bleach").text); self.assertIsNone(b.heard_answer("probably bleach"))
